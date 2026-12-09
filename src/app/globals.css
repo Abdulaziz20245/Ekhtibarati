@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #f6f6f2;
+  --surface: #ffffff;
+  --surface-2: #f0f1ec;
+  --ink: #141917;
+  --ink-2: #3c4541;
+  --muted: #5f6a65;
+  --line: #e2e4de;
+  --line-strong: #cfd3cc;
+  --brand: #0b6b4f;
+  --brand-strong: #08523d;
+  --brand-soft: #e3f0ea;
+  --on-brand: #ffffff;
+  --warn: #9a5b05;
+  --warn-soft: #fdf3e2;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --focus: #0b6b4f;
+  --stage-a: #e6ebe7;
+  --stage-b: #d7dfda;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0c0f0e;
+  --surface: #141917;
+  --surface-2: #1b211f;
+  --ink: #edf1ee;
+  --ink-2: #c9d0cc;
+  --muted: #9aa49f;
+  --line: #262d2a;
+  --line-strong: #343c38;
+  --brand: #46c595;
+  --brand-strong: #6fd8af;
+  --brand-soft: #16302a;
+  --on-brand: #06231a;
+  --warn: #f2b14c;
+  --warn-soft: #2d2412;
+  --danger: #ff8a80;
+  --danger-soft: #331a18;
+  --focus: #6fd8af;
+  --stage-a: #1d2422;
+  --stage-b: #121715;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[data-lang-pending] body {
+  visibility: hidden;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+/* Course codes and other Latin tokens keep their own direction inside Arabic text. */
+.ltr-token {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The widget preview uses Apple's system fonts when available, like iOS does. */
+.widget-font-system {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", var(--font-plex), system-ui, sans-serif;
+}
+.widget-font-rounded {
+  font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Arabic Rounded", var(--font-plex),
+    system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
