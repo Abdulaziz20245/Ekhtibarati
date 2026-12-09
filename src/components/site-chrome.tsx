@@ -1,20 +1,14 @@
 "use client";
 
 import { Code, ExternalLink, Info, Languages, Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { SiteTheme } from "@/lib/prefs/storage";
 import type { Lang } from "@/lib/widget/core";
 import { useI18n } from "./i18n";
 
 export function Logo({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden className={className}>
-      <rect width="64" height="64" rx="15" fill="#0B6B4F" />
-      <path d="M32 14a18 18 0 1 1-18 18" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-      <path d="M32 22v10l6.5 4" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="14" cy="32" r="3.2" fill="#9FE3C6" />
-    </svg>
-  );
+  return <Image src="/brand/mark-128.png" alt="" width={64} height={64} unoptimized className={`rounded-[22%] ${className}`} />;
 }
 
 export function SiteHeader({
