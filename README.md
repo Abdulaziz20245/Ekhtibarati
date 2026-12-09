@@ -99,7 +99,7 @@ Set `CHROME_PATH` to use an installed Chrome for Playwright, or run `npx playwri
 
 ### The About page and the maker card
 
-The maker card on `/about` and the "Made by" line in the footer come from [`src/lib/maker.ts`](src/lib/maker.ts). Set `MAKER` to your name and a short bio in Arabic and English, and add any links (GitHub, LinkedIn, X, email, website). For a photo, put a square image in `public/brand/` and set `photo` to its path. With `MAKER = null` the card and the footer line are hidden.
+The maker card on `/about` and the "Made by" line in the footer come from [`src/lib/maker.ts`](src/lib/maker.ts). Set `MAKER` to your name and a short bio in Arabic and English, and add any links (GitHub, LinkedIn, X, Instagram, website). For a photo, put a square image in `public/brand/` and set `photo` to its path. With `MAKER = null` the card and the footer line are hidden.
 
 ## Deployment (Vercel)
 

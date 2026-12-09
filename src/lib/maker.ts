@@ -13,4 +13,11 @@ export interface Maker {
   links: { kind: MakerLinkKind; url: string; label: string }[];
 }
 
-export const MAKER: Maker | null = null;
+export const MAKER: Maker | null = {
+  name: { ar: "عبدالعزيز صالح", en: "Abdulaziz Saleh" },
+  bio: {
+    ar: "طالب علوم حاسب في جامعة الملك فهد للبترول والمعادن، في السنة الثالثة. شغوف بالذكاء الاصطناعي وتعلّم الآلة والرؤية الحاسوبية.\nبنيت «اختباراتي» ليبقى جدول الاختبارات النهائية أمام الطلاب على الشاشة الرئيسية.",
+    en: "Computer Science student at KFUPM, in my junior year. Passionate about artificial intelligence, machine learning and computer vision.\nI built MyExams so students can keep their final exam schedule on their home screen.",
+  },
+  links: [{ kind: "github", url: "https://github.com/Abdulaziz20245", label: "GitHub" }],
+};
