@@ -152,6 +152,11 @@ function MakerCard({ maker }: { maker: Maker }) {
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-2 ring-1 ring-line ring-inset hover:bg-surface-2"
                   >
                     {l.label}
+                    {l.handle ? (
+                      <span dir="ltr" className="font-normal text-muted">
+                        {l.handle}
+                      </span>
+                    ) : null}
                     <ExternalLink aria-hidden className="size-3.5" />
                   </a>
                 </li>
