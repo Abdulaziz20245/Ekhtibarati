@@ -192,3 +192,37 @@ test("the about page explains the tool and links back to the designer", async ({
   await page.getByRole("link", { name: "صمّم الودجت الخاص بك" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("اختباراتك، بنظرة واحدة.");
 });
+
+test("the feedback form checks the message and confirms sending", async ({ page }) => {
+  let sent: Record<string, unknown> | undefined;
+  // Never reach Discord from tests: answer for the server.
+  await page.route("**/api/feedback", async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 200, json: { ok: true } });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "ملاحظات واقتراحات" }).click();
+  await expect(page).toHaveURL(/\/feedback$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("شاركني رأيك");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+
+  await page.getByText("مشكلة أو خطأ").click();
+  await page.getByLabel("رسالتك").fill("قصير");
+  await page.getByRole("button", { name: "إرسال", exact: true }).click();
+  await expect(page.getByText("اكتب 10 أحرف على الأقل.")).toBeVisible();
+  expect(sent).toBeUndefined();
+
+  await page.getByLabel("رسالتك").fill("موعد اختبار ICS 321 يظهر بشكل خاطئ في الودجت");
+  await page.getByLabel("طريقة للرد عليك (اختياري)").fill("@student");
+  await page.getByRole("button", { name: "إرسال", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "شكرًا لك! وصلتني رسالتك." })).toBeVisible();
+  expect(sent).toMatchObject({ kind: "problem", contact: "@student", lang: "ar", website: "" });
+  expect(sent?.elapsed).toEqual(expect.any(Number));
+});
+
+test("the feedback API only accepts posts from the site itself", async ({ request }) => {
+  const data = { kind: "idea", message: "A message from another site", lang: "en", website: "", elapsed: 9000 };
+  expect((await request.post("/api/feedback", { data, headers: { origin: "https://evil.example" } })).status()).toBe(403);
+  expect((await request.get("/api/feedback")).status()).toBe(405);
+});

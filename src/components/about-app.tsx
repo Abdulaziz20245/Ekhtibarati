@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Code, Database, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Code, Database, ExternalLink, Lightbulb, RefreshCw, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { CURRENT_TERM } from "@/lib/exams/terms";
@@ -90,6 +90,13 @@ function AboutContent({ githubUrl, officialUrl }: { githubUrl: string; officialU
         >
           {t("aboutCta")}
           <Arrow aria-hidden className="size-5" />
+        </Link>
+        <Link
+          href="/feedback"
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl px-4 text-sm font-medium text-ink-2 ring-1 ring-line ring-inset hover:bg-surface-2"
+        >
+          <Lightbulb aria-hidden className="size-4" />
+          {t("aboutFeedback")}
         </Link>
         {githubUrl ? (
           <a

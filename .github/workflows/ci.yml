@@ -12,6 +12,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Placeholder so the feedback form is built and tested; tests never call Discord.
+      FEEDBACK_DISCORD_WEBHOOK_URL: https://discord.com/api/webhooks/0/ci-placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -29,6 +29,7 @@ offline.
 - **Arabic first**, full RTL, with English. Course codes stay readable inside Arabic text.
 - **No accounts, no tracking.** Choices stay in this browser.
 - **About page** (`/about`): what the site is, how it works, the unofficial-site notice, and an optional card about the maker.
+- **Feedback page** (`/feedback`): students send an idea, a problem or anything else, with an optional way to reply. Messages go to the maker's Discord channel; the site stores nothing.
 
 ## How it works
 
@@ -69,6 +70,7 @@ Registrar JSON API ──► /api/exams/[term] (ISR, 1 h) ──► widget sync 
 - No accounts, passwords, student IDs or university credentials. No analytics, cookies, fingerprinting or IP-based storage.
 - Strict security headers (CSP, `frame-ancestors 'none'`, `nosniff`, HSTS, referrer and permissions policies) in [`next.config.ts`](next.config.ts).
 - The only upstream request goes to the fixed Registrar URL for allowlisted terms, with a timeout and two retries.
+- Feedback is forwarded once to a Discord webhook and not stored or logged. The webhook URL stays on the server, only `discord.com` webhook addresses are accepted, and messages cannot ping anyone. The endpoint accepts same-origin JSON posts only, caps size, and filters bots with a hidden field, a minimum fill time and a small per-instance rate limit (no IP addresses involved).
 
 ## Development
 
@@ -88,8 +90,8 @@ Set `CHROME_PATH` to use an installed Chrome for Playwright, or run `npx playwri
 
 ### Tests
 
-- **Unit (Vitest, 95 tests)**: snapshot checksum and exact entries, normalization, time and Arabic formatting, settings sanitizing, contrast for every preset, view model and overflow budget for every size × layout × density × language, the generated script's syntax and allowed APIs, injection attempts, and the script running end to end in a mock Scriptable runtime (offline, sync, cache reuse, corrupt cache, invalid data, stale warning, exam-day timer).
-- **End to end (Playwright, desktop and phone)**: search and select, customize, preview, copy and download, calendar export, reload and restore, language and theme, reset, shared links, warnings, API contract and allowlist, security headers, no horizontal scrolling, and an axe-core WCAG 2.2 AA scan.
+- **Unit (Vitest, 104 tests)**: snapshot checksum and exact entries, normalization, time and Arabic formatting, settings sanitizing, contrast for every preset, view model and overflow budget for every size × layout × density × language, the generated script's syntax and allowed APIs, injection attempts, and the script running end to end in a mock Scriptable runtime (offline, sync, cache reuse, corrupt cache, invalid data, stale warning, exam-day timer), and feedback validation, spam filtering, same-origin checks and Discord delivery.
+- **End to end (Playwright, desktop and phone)**: search and select, customize, preview, copy and download, calendar export, reload and restore, language and theme, reset, shared links, warnings, API contract and allowlist, security headers, the About and feedback pages, no horizontal scrolling, and an axe-core WCAG 2.2 AA scan. Build with `FEEDBACK_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/0/test` so the feedback form is included; the tests never contact Discord.
 
 ### Adding a new term
 
@@ -101,12 +103,21 @@ Set `CHROME_PATH` to use an installed Chrome for Playwright, or run `npx playwri
 
 The maker card on `/about` and the "Made by" line in the footer come from [`src/lib/maker.ts`](src/lib/maker.ts). Set `MAKER` to your name and a short bio in Arabic and English, and add any links (GitHub, LinkedIn, X, Instagram, website). For a photo, put a square image in `public/brand/` and set `photo` to its path. With `MAKER = null` the card and the footer line are hidden.
 
+### Feedback to Discord
+
+1. In your Discord server, open a channel's settings, then **Integrations → Webhooks → New Webhook**, and copy its URL.
+2. In Vercel, add it as `FEEDBACK_DISCORD_WEBHOOK_URL` (Project → Settings → Environment Variables), then redeploy.
+3. Without it, `/feedback` shows your profile links from `maker.ts` instead of the form.
+
+Keep the webhook URL private: anyone who has it can post in that channel. If it leaks, delete the webhook in Discord and create a new one.
+
 ## Deployment (Vercel)
 
 1. Import this repository at [vercel.com/new](https://vercel.com/new) (framework: Next.js, no build settings needed).
 2. Optional environment variables (see [`.env.example`](.env.example)):
    - `NEXT_PUBLIC_SITE_URL`: the public URL, for example a custom domain. Generated scripts sync from it.
    - `NEXT_PUBLIC_GITHUB_URL`: shows a source-code link.
+   - `FEEDBACK_DISCORD_WEBHOOK_URL`: turns on the feedback form (see above).
 3. Deploy. After the first deploy, open `/api/exams/202610` and check that `"source"` is `"live"`. If it says `"snapshot"`, Vercel's servers could not reach the Registrar during the build; the site still works with the verified copy, and you can try setting the function region closer to Saudi Arabia (for example `dxb1`) in the project settings.
 
 No paid services are needed.

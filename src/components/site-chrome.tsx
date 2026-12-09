@@ -53,7 +53,7 @@ export function SiteHeader({
   onTheme: (t: SiteTheme) => void;
   onLang: (l: Lang) => void;
   githubUrl: string;
-  page?: "home" | "about";
+  page?: "home" | "about" | "feedback";
 }) {
   const { t, lang } = useI18n();
   const other: Lang = lang === "ar" ? "en" : "ar";
@@ -71,12 +71,12 @@ export function SiteHeader({
         </Link>
         <div className="ms-auto flex items-center gap-1">
           <Link
-            href={page === "about" ? "/" : "/about"}
-            aria-label={page === "about" ? t("navHome") : t("navAbout")}
+            href={page === "home" ? "/about" : "/"}
+            aria-label={page === "home" ? t("navAbout") : t("navHome")}
             className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink sm:px-2.5"
           >
-            {page === "about" ? <House aria-hidden className="size-4" /> : <Info aria-hidden className="size-4" />}
-            <span className="hidden sm:inline">{page === "about" ? t("navHome") : t("navAbout")}</span>
+            {page === "home" ? <Info aria-hidden className="size-4" /> : <House aria-hidden className="size-4" />}
+            <span className="hidden sm:inline">{page === "home" ? t("navAbout") : t("navHome")}</span>
           </Link>
           <button
             type="button"
@@ -223,6 +223,11 @@ export function SiteFooter({
           <p>
             <Link href="/about" className="text-ink-2 underline-offset-2 hover:underline">
               {t("navAbout")}
+            </Link>
+          </p>
+          <p>
+            <Link href="/feedback" className="text-ink-2 underline-offset-2 hover:underline">
+              {t("navFeedback")}
             </Link>
           </p>
           {githubUrl ? (
