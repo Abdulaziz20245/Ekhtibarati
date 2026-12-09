@@ -26,7 +26,7 @@ import { Customizer } from "./customizer";
 import { I18nProvider, useI18n } from "./i18n";
 import { downloadText, InstallPanel, useCopy } from "./install-panel";
 import { PreviewPanel } from "./preview-panel";
-import { SiteFooter, SiteHeader, StorageNotice } from "./site-chrome";
+import { SiteFooter, SiteHeader, StorageNotice, useSiteChrome } from "./site-chrome";
 
 interface Props {
   dataset: Dataset;
@@ -34,12 +34,6 @@ interface Props {
   configuredSiteUrl: string;
   githubUrl: string;
   termLabelAr: string;
-}
-
-function subscribeDarkScheme(cb: () => void) {
-  const mq = window.matchMedia("(prefers-color-scheme: dark)");
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
 }
 
 type ScriptModule = typeof import("@/lib/widget/script");
@@ -74,14 +68,6 @@ function useWide(): boolean | null {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => null);
 }
 
-function useSystemDark(): boolean {
-  return useSyncExternalStore(
-    subscribeDarkScheme,
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
-    () => false,
-  );
-}
-
 export function fullDate(ms: number, lang: Lang): string {
   const year = new Date(ms + RIYADH_OFFSET_MS).getUTCFullYear();
   return lang === "ar" ? `${formatDate(ms, "date", "ar")} ${year}` : `${formatDate(ms, "date", "en")}, ${year}`;
@@ -93,22 +79,11 @@ export function ExamApp({ dataset, configuredSiteUrl, githubUrl, termLabelAr }: 
   const validIds = useMemo(() => new Set(byId.keys()), [byId]);
   const { prefs, update, reset, hydrated, storageAvailable } = usePrefs(dataset.term, validIds);
   const lang = prefs.siteLang;
-  const systemDark = useSystemDark();
   const nowMinute = useNow(60_000);
   const wide = useWide();
-  const siteDark = prefs.siteTheme === "dark" || (prefs.siteTheme === "system" && systemDark);
+  const siteDark = useSiteChrome(lang, prefs.siteTheme, hydrated);
   const [previewAppearance, setPreviewAppearance] = useState<Appearance | null>(null);
   const appearance: Appearance = previewAppearance ?? (siteDark ? "dark" : "light");
-
-  // Apply language and theme to <html> once the saved preferences are known.
-  useEffect(() => {
-    if (!hydrated) return;
-    const html = document.documentElement;
-    html.lang = lang;
-    html.dir = lang === "ar" ? "rtl" : "ltr";
-    html.classList.toggle("dark", siteDark);
-    html.removeAttribute("data-lang-pending");
-  }, [hydrated, lang, siteDark]);
 
   // A shared link's courses were imported on load; drop the hash so removing one later sticks.
   useEffect(() => {

@@ -148,6 +148,23 @@ const ar = {
   jumpToInstall: "طريقة التثبيت",
   previewToggle: "مظهر المعاينة",
   unofficial: "غير رسمي",
+  navAbout: "عن الموقع",
+  navHome: "الرئيسية",
+  madeBy: "صنعه",
+  aboutTitle: "عن اختباراتي",
+  aboutLead:
+    "اختباراتي أداة مجانية ومستقلة طوّرها طالب في الجامعة، تحوّل جدول الاختبارات النهائية الرسمي إلى ودجت أنيق على شاشة آيفون، فتعرف اختبارك القادم بنظرة واحدة.",
+  aboutMaker: "من صنعه",
+  aboutHowTitle: "كيف يعمل",
+  aboutHow1Title: "من الجدول الرسمي مباشرة",
+  aboutHow1:
+    "البيانات من جدول الاختبارات النهائية المنشور في موقع عمادة القبول والتسجيل، ويُتحقق منها كل ساعة. لا نُدخل أي موعد يدويًا.",
+  aboutHow2Title: "ودجت يحدّث نفسه",
+  aboutHow2: "يجلب الودجت آخر البيانات تلقائيًا، ويحتفظ بنسخة محلية ليعمل بدون إنترنت.",
+  aboutHow3Title: "خصوصيتك أولًا",
+  aboutHow3: "لا حسابات ولا كلمات مرور ولا تتبّع. اختياراتك محفوظة في متصفحك فقط.",
+  aboutOfficialTitle: "تنبيه مهم",
+  aboutCta: "صمّم الودجت الخاص بك",
 };
 
 export type MessageKey = keyof typeof ar;
@@ -300,6 +317,23 @@ const en: Record<MessageKey, string> = {
   jumpToInstall: "Install steps",
   previewToggle: "Preview appearance",
   unofficial: "Unofficial",
+  navAbout: "About",
+  navHome: "Home",
+  madeBy: "Made by",
+  aboutTitle: "About MyExams",
+  aboutLead:
+    "MyExams is a free, independent tool made by a university student. It turns the official final exam schedule into a clean iPhone Home Screen widget, so your next exam is always one glance away.",
+  aboutMaker: "Who made it",
+  aboutHowTitle: "How it works",
+  aboutHow1Title: "Straight from the official schedule",
+  aboutHow1:
+    "Exam data comes from the final exam schedule published by the Deanship of Admissions and Registration and is checked every hour. No dates are typed in by hand.",
+  aboutHow2Title: "A widget that updates itself",
+  aboutHow2: "The widget fetches the latest data on its own and keeps a local copy so it works offline.",
+  aboutHow3Title: "Private by design",
+  aboutHow3: "No accounts, no passwords, no tracking. Your choices stay in your browser.",
+  aboutOfficialTitle: "Please note",
+  aboutCta: "Design your widget",
 };
 
 export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { ar, en };

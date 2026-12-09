@@ -1,0 +1,16 @@
+/**
+ * The person behind the site, shown on /about and in the footer.
+ * Leave MAKER as null to hide the maker card and the "Made by" line.
+ */
+export type MakerLinkKind = "github" | "linkedin" | "x" | "instagram" | "website";
+
+export interface Maker {
+  name: { ar: string; en: string };
+  /** One to three short lines. */
+  bio: { ar: string; en: string };
+  /** Path under /public, for example "/brand/maker.jpg". */
+  photo?: string;
+  links: { kind: MakerLinkKind; url: string; label: string }[];
+}
+
+export const MAKER: Maker | null = null;

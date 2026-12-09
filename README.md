@@ -28,6 +28,7 @@ offline.
 - **Install**: copy (with fallbacks), download `MyExams.js`, view the code, step-by-step instructions.
 - **Arabic first**, full RTL, with English. Course codes stay readable inside Arabic text.
 - **No accounts, no tracking.** Choices stay in this browser.
+- **About page** (`/about`): what the site is, how it works, the unofficial-site notice, and an optional card about the maker.
 
 ## How it works
 
@@ -95,6 +96,10 @@ Set `CHROME_PATH` to use an installed Chrome for Playwright, or run `npx playwri
 1. Add it to `TERMS` in [`src/lib/exams/terms.ts`](src/lib/exams/terms.ts) and make it current.
 2. Optionally save a verified snapshot in `src/data/snapshots/<code>.json` (same format) and register it in [`snapshots.ts`](src/lib/exams/snapshots.ts).
 3. Deploy. Students generate a new script for the new term.
+
+### The About page and the maker card
+
+The maker card on `/about` and the "Made by" line in the footer come from [`src/lib/maker.ts`](src/lib/maker.ts). Set `MAKER` to your name and a short bio in Arabic and English, and add any links (GitHub, LinkedIn, X, email, website). For a photo, put a square image in `public/brand/` and set `photo` to its path. With `MAKER = null` the card and the footer line are hidden.
 
 ## Deployment (Vercel)
 

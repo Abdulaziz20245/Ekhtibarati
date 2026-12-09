@@ -106,7 +106,15 @@ test("switches to English and back, and the choice persists", async ({ page }) =
 
 test("dark theme applies and persists", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "داكن" }).first().click();
+  const radio = page.getByRole("radiogroup", { name: "مظهر الموقع" }).getByRole("radio", { name: "داكن" });
+  if (await radio.isVisible()) {
+    await radio.click();
+  } else {
+    // Phones get one button that cycles Auto, Light, Dark.
+    await page.getByRole("button", { name: "مظهر الموقع: تلقائي" }).click();
+    await page.getByRole("button", { name: "مظهر الموقع: فاتح" }).click();
+    await expect(page.getByRole("button", { name: "مظهر الموقع: داكن" })).toBeVisible();
+  }
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -171,4 +179,16 @@ test("no horizontal scrolling and no accessibility violations", async ({ page })
   expect(overflow).toBeLessThanOrEqual(0);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});
+
+test("the about page explains the tool and links back to the designer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "عن الموقع" }).first().click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("عن اختباراتي");
+  await expect(page.getByText("وليست تابعة لجامعة الملك فهد للبترول والمعادن").first()).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("link", { name: "صمّم الودجت الخاص بك" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("اختباراتك، بنظرة واحدة.");
 });
