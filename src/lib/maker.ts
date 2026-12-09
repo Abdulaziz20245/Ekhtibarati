@@ -20,6 +20,7 @@ export const MAKER: Maker | null = {
     ar: "طالب علوم حاسب في جامعة الملك فهد للبترول والمعادن، في السنة الثالثة. شغوف بالذكاء الاصطناعي وتعلّم الآلة والرؤية الحاسوبية.\nبنيت «اختباراتي» ليبقى جدول الاختبارات النهائية أمام الطلاب على الشاشة الرئيسية.",
     en: "Computer Science student at KFUPM, in my junior year. Passionate about artificial intelligence, machine learning and computer vision.\nI built MyExams so students can keep their final exam schedule on their home screen.",
   },
+  photo: "/brand/maker.jpg",
   links: [
     { kind: "github", url: "https://github.com/Abdulaziz20245", label: "GitHub", handle: "Abdulaziz20245" },
     { kind: "linkedin", url: "https://www.linkedin.com/in/abdulaziz-saleh-4215721a9/", label: "LinkedIn" },
