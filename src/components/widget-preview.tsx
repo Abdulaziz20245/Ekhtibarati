@@ -11,7 +11,9 @@ import {
   type Palette,
   type RowView,
   type View,
+  FINALS_SCALE,
 } from "@/lib/widget/core";
+import { FinalsBody, finalsBackground } from "./finals-preview";
 
 /**
  * Renders the shared view model the same way the Scriptable runtime does
@@ -26,7 +28,13 @@ export const WIDGET_SIZES = {
 } as const;
 
 type Weight = "regular" | "medium" | "semibold" | "bold" | "heavy";
-const WEIGHTS: Record<Weight, number> = { regular: 400, medium: 500, semibold: 600, bold: 700, heavy: 800 };
+const WEIGHTS: Record<Weight, number> = {
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+  heavy: 800,
+};
 
 interface Ctx {
   p: Palette;
@@ -56,7 +64,12 @@ function T({
   const clamp: CSSProperties =
     lines === 1
       ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
-      : { display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" };
+      : {
+          display: "-webkit-box",
+          WebkitLineClamp: lines,
+          WebkitBoxOrient: "vertical",
+          overflow: "hidden",
+        };
   return (
     <span
       className={token ? "ltr-token" : undefined}
@@ -95,7 +108,13 @@ function Countdown({ ctx, row, size, weight }: { ctx: Ctx; row: RowView; size: n
     );
   }
   return (
-    <T ctx={ctx} color={row.status === "done" ? "muted" : "accent"} weight={weight} size={size} style={{ flex: "none" }}>
+    <T
+      ctx={ctx}
+      color={row.status === "done" ? "muted" : "accent"}
+      weight={weight}
+      size={size}
+      style={{ flex: "none" }}
+    >
       {cd.text}
     </T>
   );
@@ -215,11 +234,7 @@ function ListRow({ ctx, row, compactMeta }: { ctx: Ctx; row: RowView; compactMet
   const meta = [row.dateLabel, row.timeLabel];
   if (!compactMeta && row.location) meta.push(row.location);
   return (
-    <Col
-      style={
-        row.highlight ? { background: ctx.p.pill, borderRadius: 9, padding: "5px 8px" } : undefined
-      }
-    >
+    <Col style={row.highlight ? { background: ctx.p.pill, borderRadius: 9, padding: "5px 8px" } : undefined}>
       <Row>
         <T
           ctx={ctx}
@@ -289,7 +304,13 @@ function Timeline({ ctx }: { ctx: Ctx }) {
               key={row.id}
               style={{
                 marginTop: 3,
-                ...(row.highlight ? { background: ctx.p.pill, borderRadius: 8, padding: "3px 6px" } : {}),
+                ...(row.highlight
+                  ? {
+                      background: ctx.p.pill,
+                      borderRadius: 8,
+                      padding: "3px 6px",
+                    }
+                  : {}),
               }}
             >
               <T ctx={ctx} color="muted" weight="medium" size={TYPE_SCALE.meta} style={{ flex: "none" }}>
@@ -394,6 +415,35 @@ export function WidgetPreview({
   const p = fixed === "dark" ? view.palettes.dark : view.palettes.light;
   const ctx: Ctx = { p, view, nowMs };
   const dims = WIDGET_SIZES[size];
+  const shadow = "0 10px 30px -12px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(0,0,0,0.08)";
+  if (view.finals) {
+    return (
+      <div
+        role="img"
+        aria-label={label}
+        dir={view.rtl ? "rtl" : "ltr"}
+        lang={view.lang}
+        data-design="finals"
+        className="widget-font-system"
+        style={{
+          width: dims.w,
+          height: dims.h,
+          padding: FINALS_SCALE.padding,
+          borderRadius: 22,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          background: finalsBackground(view.finals, view.rtl, dims.w, dims.h),
+          boxShadow: shadow,
+          flex: "none",
+          textAlign: "start",
+          colorScheme: "dark",
+        }}
+      >
+        <FinalsBody view={view} nowMs={nowMs} />
+      </div>
+    );
+  }
   const pad = TYPE_SCALE.padding[view.density];
   return (
     <div
@@ -411,7 +461,7 @@ export function WidgetPreview({
         display: "flex",
         flexDirection: "column",
         background: view.gradient && view.theme !== "system" ? `linear-gradient(135deg, ${p.bg}, ${p.bg2})` : p.bg,
-        boxShadow: "0 10px 30px -12px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(0,0,0,0.08)",
+        boxShadow: shadow,
         flex: "none",
         textAlign: "start",
       }}

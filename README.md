@@ -23,7 +23,7 @@ offline.
 ## Features
 
 - **Course picker**: search by code or title (`swe363`, `SWE 363`, `ICS-321` all work), keyboard and screen-reader friendly, up to 12 courses, clash and same-day warnings, room picker for courses with several rooms, calendar export (`.ics`).
-- **Widget designer**: small, medium and large; countdown, list and timeline layouts; automatic, light or dark theme; plain, tinted, gradient or bold backgrounds; 7 accent colors plus a custom color (adjusted automatically when contrast is too low); default or rounded font; comfortable or compact spacing; Arabic or English; 12/24-hour time; weekday/date style; toggles for countdown, course name, room, title, term, last update, finished exams, highlighting the next exam, and how many exams to show.
+- **Widget designer**: small, medium and large; the default **Finals** design (dark card with a soft glow, a color per course, a big days-and-hours countdown that turns into a live timer on the last day, and a segmented progress bar of finished exams), plus countdown, list and timeline layouts; automatic, light or dark theme; plain, tinted, gradient or bold backgrounds; 7 accent colors plus a custom color (adjusted automatically when contrast is too low); default or rounded font; comfortable or compact spacing; Arabic or English; 12/24-hour time; weekday/date style; toggles for countdown, course name, room, title, term, last update, finished exams, highlighting the next exam, and how many exams to show.
 - **Live preview** rendered from the same view model the widget uses, at the current Riyadh time, in light and dark.
 - **Install**: copy (with fallbacks), download `MyExams.js`, view the code, step-by-step instructions.
 - **Arabic first**, full RTL, with English. Course codes stay readable inside Arabic text.
@@ -91,7 +91,7 @@ Set `CHROME_PATH` to use an installed Chrome for Playwright, or run `npx playwri
 
 ### Tests
 
-- **Unit (Vitest, 104 tests)**: snapshot checksum and exact entries, normalization, time and Arabic formatting, settings sanitizing, contrast for every preset, view model and overflow budget for every size × layout × density × language, the generated script's syntax and allowed APIs, injection attempts, and the script running end to end in a mock Scriptable runtime (offline, sync, cache reuse, corrupt cache, invalid data, stale warning, exam-day timer), and feedback validation, spam filtering, same-origin checks and Discord delivery.
+- **Unit (Vitest, 110 tests)**: snapshot checksum and exact entries, normalization, time and Arabic formatting, settings sanitizing, contrast for every preset, view model and overflow budget for every size × layout × density × language, the generated script's syntax and allowed APIs, injection attempts, and the script running end to end in a mock Scriptable runtime (offline, sync, cache reuse, corrupt cache, invalid data, stale warning, exam-day timer), and feedback validation, spam filtering, same-origin checks and Discord delivery.
 - **End to end (Playwright, desktop and phone)**: search and select, customize, preview, copy and download, calendar export, reload and restore, language and theme, reset, shared links, warnings, API contract and allowlist, security headers, the About and feedback pages, no horizontal scrolling, and an axe-core WCAG 2.2 AA scan. Build with `FEEDBACK_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/0/test` so the feedback form is included; the tests never contact Discord.
 
 ### Adding a new term

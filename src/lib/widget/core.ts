@@ -14,7 +14,7 @@
 /* ------------------------------------------------------------------ */
 
 export type Lang = "ar" | "en";
-export type Layout = "countdown" | "list" | "timeline";
+export type Layout = "finals" | "countdown" | "list" | "timeline";
 export type ThemeMode = "system" | "light" | "dark";
 export type BackgroundStyle = "plain" | "tint" | "gradient" | "accent";
 export type FontStyle = "system" | "rounded";
@@ -90,6 +90,8 @@ export type CountdownView =
 
 export interface RowView {
   id: string;
+  /** Exam start, epoch ms. */
+  startMs: number;
   code: string;
   title: string | null;
   dateLabel: string;
@@ -126,6 +128,50 @@ export interface Palette {
   warn: string;
 }
 
+/** One exam in the "finals" design. */
+export interface FinalsRow {
+  id: string;
+  code: string;
+  title: string | null;
+  /** "Sun 13 Dec" */
+  dateLabel: string;
+  /** "Sun 13" */
+  shortDate: string;
+  timeLabel: string;
+  location: string | null;
+  /** The course's own color, assigned in exam order. */
+  color: string;
+  done: boolean;
+  next: boolean;
+  missing: boolean;
+}
+
+export type FinalsBig = { kind: "text"; value: string; unit: string } | { kind: "timer"; targetMs: number };
+
+/** The "finals" design: a dark card with a colored glow, per-course colors and a progress bar. */
+export interface FinalsView {
+  /** "NEXT UP", or the offline warning when data may be outdated. */
+  label: string;
+  next: FinalsRow | null;
+  /** Line under the next exam's code: its name, or its room on exam day. */
+  nextSub: string | null;
+  big: FinalsBig | null;
+  rows: FinalsRow[];
+  moreCount: number;
+  /** One segment per exam: done, next or later. */
+  segments: { state: "done" | "next" | "later"; color: string }[];
+  /** "2/5 DONE" */
+  progressLabel: string;
+  /** Large only: "FINALS · TERM 261". */
+  header: string | null;
+  /** Shown instead of the progress label when the widget could not refresh. */
+  warning: string | null;
+  /** Medium, when no exams follow the next one. */
+  lastOne: { title: string; subtitle: string } | null;
+  allDone: { tag: string; title: string; subtitle: string } | null;
+  glow: string;
+}
+
 export interface View {
   family: Family;
   layout: Layout;
@@ -148,6 +194,7 @@ export interface View {
   empty: { title: string; subtitle: string } | null;
   footer: string | null;
   stale: boolean;
+  finals: FinalsView | null;
 }
 
 export interface BuildViewInput {
@@ -254,6 +301,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     more: "أخرى",
     missing: "تحقق من الجدول الرسمي",
     next: "الاختبار القادم",
+    nextUp: "القادم",
+    finals: "الاختبارات النهائية",
+    doneOf: "{d}/{t} انتهت",
+    lastOne: "آخر اختبار",
+    finishStrong: "أنهِها بقوة 💪",
+    now: "الآن",
+    goodLuck: "بالتوفيق!",
+    allDoneTag: "انتهت كلها",
+    allDoneTitle: "انتهت النهائيات",
+    allDoneBreak: "استمتع بالإجازة 🎉",
   },
   en: {
     heading: "My Exams",
@@ -270,6 +327,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     more: "more",
     missing: "Check official schedule",
     next: "Next exam",
+    nextUp: "NEXT UP",
+    finals: "FINALS",
+    doneOf: "{d}/{t} DONE",
+    lastOne: "Last one",
+    finishStrong: "finish strong 💪",
+    now: "NOW",
+    goodLuck: "good luck!",
+    allDoneTag: "ALL DONE",
+    allDoneTitle: "Finals finished",
+    allDoneBreak: "Enjoy the break 🎉",
   },
 };
 
@@ -526,7 +593,7 @@ export const ACCENT_PRESETS: { id: string; hex: string }[] = [
 
 export const DEFAULT_SETTINGS: WidgetSettings = {
   v: 1,
-  layout: "countdown",
+  layout: "finals",
   theme: "system",
   accent: "#0E7A5A",
   background: "plain",
@@ -536,7 +603,7 @@ export const DEFAULT_SETTINGS: WidgetSettings = {
   clock: "12h",
   dateStyle: "both",
   showCountdown: true,
-  showTitle: false,
+  showTitle: true,
   showLocation: true,
   showHeading: true,
   heading: "",
@@ -570,7 +637,7 @@ export function sanitizeSettings(input: unknown): WidgetSettings {
   const d = DEFAULT_SETTINGS;
   const s: WidgetSettings = {
     v: 1,
-    layout: pick(o.layout, ["countdown", "list", "timeline"], d.layout),
+    layout: pick(o.layout, ["finals", "countdown", "list", "timeline"], d.layout),
     theme: pick(o.theme, ["system", "light", "dark"], d.theme),
     accent: isHexColor(o.accent) ? o.accent.toUpperCase() : d.accent,
     background: pick(o.background, ["plain", "tint", "gradient", "accent"], d.background),
@@ -799,6 +866,7 @@ function timelineHeight(v: View): number {
 
 /** Estimated height of everything inside the widget's padding. */
 export function estimateHeight(v: View): number {
+  if (v.finals) return finalsHeight(v);
   const gap = TYPE_SCALE.rowGap[v.density];
   let body = 0;
   if (v.empty) {
@@ -835,6 +903,7 @@ function rowFor(e: Exam, input: BuildViewInput, highlight: boolean, missing: boo
   const status = examStatus(e.startMs, input.nowMs);
   return {
     id: e.id,
+    startMs: e.startMs,
     code: e.code,
     title: s.showTitle ? e.title : null,
     dateLabel: formatDate(e.startMs, narrowDateStyle(input), s.lang),
@@ -867,6 +936,7 @@ function heroFor(row: RowView, e: Exam, input: BuildViewInput): HeroView {
   else bigLabel = t.done;
   const hero: HeroView = {
     id: row.id,
+    startMs: row.startMs,
     code: row.code,
     title: row.title,
     dateLabel: row.dateLabel,
@@ -922,6 +992,7 @@ export function buildView(input: BuildViewInput): View {
     empty: null,
     footer: null,
     stale: !!input.stale,
+    finals: null,
   };
 
   if (input.stale && input.updatedAt) {
@@ -930,6 +1001,14 @@ export function buildView(input: BuildViewInput): View {
     view.footer = t.updated + " " + formatDate(Date.parse(input.updatedAt), "date", lang);
   }
 
+  if (s.layout === "finals" && family.indexOf("accessory") !== 0) {
+    view.heading = null;
+    view.termLabel = null;
+    view.footer = null;
+    buildFinals(input, view);
+    if (all.length === 0) view.empty = { title: t.noCourses, subtitle: t.noCoursesSub };
+    return view;
+  }
   if (all.length === 0) {
     view.empty = { title: t.noCourses, subtitle: t.noCoursesSub };
     return view;
@@ -1039,6 +1118,250 @@ export function buildView(input: BuildViewInput): View {
   if (best) apply(best.n, best.more, best.drop);
   else apply(0, false, 7);
   return view;
+}
+
+/* ------------------------------------------------------------------ */
+/* The "finals" design                                                */
+/* ------------------------------------------------------------------ */
+
+/** Each course gets its own color, in exam order. Chosen to read on FINALS_BG. */
+export const COURSE_COLORS = ["#FF9F6B", "#7C9CFF", "#C38BFF", "#4FD1C5", "#FF7AA8", "#FFD166", "#7CF2B0", "#F59BD6"];
+export const FINALS_BG = "#0E1124";
+export const FINALS_GLOW = "#3B4BFF";
+export const FINALS_DONE = "#7CF2B0";
+
+/** Font sizes (points) of the finals design, shared by the preview and the Scriptable renderer. */
+export const FINALS_SCALE = {
+  padding: 14,
+  label: 10,
+  code: { small: 22, medium: 22, large: 26 },
+  sub: 11,
+  big: { small: 40, medium: 40, large: 46 },
+  timer: { small: 32, medium: 32, large: 37 },
+  unit: 12,
+  date: 12,
+  rowCode: 13,
+  rowMeta: 10,
+  rowGap: 6,
+  cardGap: 5,
+  cardPad: 6,
+  bar: 5,
+  header: 11,
+  progress: 9,
+  allDone: 20,
+};
+
+function flh(lang: Lang, pt: number): number {
+  return Math.ceil(pt * lineHeightFactor(lang));
+}
+
+function arabicDayWord(n: number): string {
+  if (n === 1) return "يوم";
+  if (n >= 2 && n <= 10) return "أيام";
+  return "يومًا";
+}
+
+/** The big countdown: whole days and hours, a live timer in the last 24 hours, then "NOW". */
+export function finalsBig(startMs: number, nowMs: number, lang: Lang): FinalsBig {
+  const t = STRINGS[lang];
+  const ms = startMs - nowMs;
+  if (ms <= 0) return { kind: "text", value: t.now, unit: t.goodLuck };
+  if (ms < DAY_MS) return { kind: "timer", targetMs: startMs };
+  const days = Math.floor(ms / DAY_MS);
+  const hours = Math.floor((ms % DAY_MS) / 3600000);
+  const unit = lang === "ar" ? arabicDayWord(days) + " " + hours + "س" : (days === 1 ? "day" : "days") + " " + hours + "h";
+  return { kind: "text", value: String(days), unit: unit };
+}
+
+function finalsShortDate(ms: number, lang: Lang): string {
+  const d = new Date(ms + RIYADH_OFFSET_MS);
+  return WEEKDAYS[lang][d.getUTCDay()] + " " + d.getUTCDate();
+}
+
+function finalsBigHeight(lang: Lang, big: FinalsBig | null, k: "small" | "medium" | "large"): number {
+  if (!big) return 0;
+  if (big.kind === "timer") return Math.ceil(FINALS_SCALE.timer[k] * FIGURE_LINE);
+  return Math.max(Math.ceil(FINALS_SCALE.big[k] * FIGURE_LINE), flh(lang, FINALS_SCALE.unit));
+}
+
+function finalsHeroHeight(v: View, f: FinalsView): number {
+  const k = sizeKey(v.family);
+  const L = v.lang;
+  if (!f.next) {
+    return flh(L, FINALS_SCALE.label) + 4 + flh(L, FINALS_SCALE.allDone) + flh(L, FINALS_SCALE.date) + 4;
+  }
+  return (
+    flh(L, FINALS_SCALE.label) +
+    2 +
+    flh(L, FINALS_SCALE.code[k]) +
+    (f.nextSub ? flh(L, FINALS_SCALE.sub) : 0) +
+    4 +
+    finalsBigHeight(L, f.big, k) +
+    2 +
+    flh(L, FINALS_SCALE.date)
+  );
+}
+
+function finalsRowHeight(v: View): number {
+  return flh(v.lang, FINALS_SCALE.rowCode) + flh(v.lang, FINALS_SCALE.rowMeta);
+}
+
+function finalsCardHeight(v: View): number {
+  return 2 * FINALS_SCALE.cardPad + finalsRowHeight(v);
+}
+
+/** Estimated height of the finals design inside the widget's padding. */
+export function finalsHeight(v: View): number {
+  const f = v.finals;
+  if (!f) return 0;
+  const L = v.lang;
+  const more = f.moreCount > 0 ? 4 + flh(L, FINALS_SCALE.rowMeta) : 0;
+  if (v.empty) return flh(L, 15) * 2 + 3 + flh(L, TYPE_SCALE.meta) * 2;
+  if (v.family === "small") return finalsHeroHeight(v, f) + 8 + FINALS_SCALE.bar;
+  if (v.family === "medium") {
+    let right: number;
+    if (f.lastOne) right = flh(L, FINALS_SCALE.rowCode) + flh(L, FINALS_SCALE.sub);
+    else right = stackHeight(f.rows.map(function () { return finalsRowHeight(v); }), FINALS_SCALE.rowGap) + more;
+    right += 4 + flh(L, FINALS_SCALE.progress) + 4 + 4;
+    return Math.max(finalsHeroHeight(v, f), right);
+  }
+  const top = f.next
+    ? Math.max(
+        flh(L, FINALS_SCALE.label) + flh(L, FINALS_SCALE.code.large) + flh(L, FINALS_SCALE.date),
+        finalsBigHeight(L, f.big, "large"),
+      )
+    : finalsHeroHeight(v, f);
+  return (
+    flh(L, FINALS_SCALE.header) +
+    8 +
+    top +
+    10 +
+    FINALS_SCALE.bar +
+    12 +
+    stackHeight(f.rows.map(function () { return finalsCardHeight(v); }), FINALS_SCALE.cardGap) +
+    (f.moreCount > 0 ? 1 + flh(L, FINALS_SCALE.rowMeta) : 0)
+  );
+}
+
+function buildFinals(input: BuildViewInput, view: View): FinalsView {
+  const s = input.settings;
+  const lang = s.lang;
+  const t = STRINGS[lang];
+  const family = input.family;
+  const now = input.nowMs;
+  const missing = input.missingIds || [];
+  const all = sortByStart(input.exams);
+  const isDone = function (e: Exam) {
+    return examStatus(e.startMs, now) === "done";
+  };
+  const upcoming = all.filter(function (e) {
+    return !isDone(e);
+  });
+  const nextExam = upcoming.length ? upcoming[0] : null;
+  const colorOf: Record<string, string> = {};
+  for (let i = 0; i < all.length; i++) colorOf[all[i].id] = COURSE_COLORS[i % COURSE_COLORS.length];
+
+  const row = function (e: Exam): FinalsRow {
+    return {
+      id: e.id,
+      code: e.code,
+      title: s.showTitle ? e.title : null,
+      dateLabel: formatDate(e.startMs, "both", lang).replace(",", ""),
+      shortDate: finalsShortDate(e.startMs, lang),
+      timeLabel: formatTime(e.startMs, s.clock, lang),
+      location: s.showLocation ? roomsFor(e.location, input.rooms ? input.rooms[e.id] : undefined, lang) || null : null,
+      color: colorOf[e.id],
+      done: isDone(e),
+      next: nextExam !== null && e.id === nextExam.id,
+      missing: missing.indexOf(e.id) !== -1,
+    };
+  };
+
+  const doneCount = all.length - upcoming.length;
+  const next = nextExam ? row(nextExam) : null;
+  let nextSub: string | null = null;
+  if (next && nextExam) {
+    const st = examStatus(nextExam.startMs, now);
+    // On exam day the room matters more than the course name.
+    nextSub = (st === "today" || st === "started") && next.location ? next.location : next.title || next.location;
+  }
+  let header: string | null = null;
+  if (family === "large" && s.showHeading) {
+    header = s.heading || t.finals;
+    if (s.showTerm) header += " · " + (lang === "ar" ? input.termLabel.replace(/^Term\s+/, "الفصل ") : input.termLabel);
+  }
+  const f: FinalsView = {
+    label: t.nextUp,
+    next: next,
+    nextSub: nextSub,
+    big: nextExam ? finalsBig(nextExam.startMs, now, lang) : null,
+    rows: [],
+    moreCount: 0,
+    segments: all.map(function (e) {
+      return {
+        state: isDone(e) ? "done" : nextExam && e.id === nextExam.id ? "next" : "later",
+        color: colorOf[e.id],
+      } as FinalsView["segments"][number];
+    }),
+    progressLabel: t.doneOf.replace("{d}", String(doneCount)).replace("{t}", String(all.length)),
+    header: header,
+    warning: input.stale ? "⚠︎ " + t.offline : null,
+    lastOne: null,
+    allDone: nextExam || all.length === 0 ? null : { tag: t.allDoneTag, title: t.allDoneTitle, subtitle: t.allDoneBreak },
+    glow: next ? next.color : FINALS_DONE,
+  };
+  view.finals = f;
+  if (all.length === 0 || family === "small") {
+    if (family === "small" && f.nextSub && finalsHeight(view) > contentHeight("small", "comfortable")) f.nextSub = null;
+    return f;
+  }
+
+  let pool: Exam[];
+  let cap: number;
+  if (family === "medium") {
+    pool = nextExam ? upcoming.slice(1) : all.slice(-3);
+    cap = Math.min(pool.length, s.maxItems > 0 ? Math.max(0, s.maxItems - 1) : 3);
+    if (nextExam && pool.length === 0) f.lastOne = { title: t.lastOne, subtitle: t.finishStrong };
+  } else {
+    pool = s.showCompleted || !nextExam ? all : upcoming;
+    cap = Math.min(pool.length, s.maxItems > 0 ? s.maxItems : pool.length);
+  }
+  const nextIdx = nextExam ? pool.indexOf(nextExam) : -1;
+  const budget = contentHeight(family, "comfortable");
+  const fullSub = f.nextSub;
+  const place = function (n: number): void {
+    let start = 0;
+    if (family === "large" && nextIdx > 0 && pool.length > n) start = Math.max(0, Math.min(nextIdx - 1, pool.length - n));
+    if (family === "medium" && !nextExam) start = Math.max(0, pool.length - n);
+    f.rows = pool.slice(start, start + n).map(row);
+    f.moreCount = family === "medium" && !nextExam ? 0 : Math.max(0, pool.length - start - f.rows.length);
+  };
+  for (let n = cap; n >= 0; n--) {
+    place(n);
+    f.nextSub = fullSub;
+    if (finalsHeight(view) <= budget) return backfillDone(f);
+    f.nextSub = null;
+    if (finalsHeight(view) <= budget) return backfillDone(f);
+  }
+  place(0);
+  return f;
+
+  // Large: when every upcoming exam fits and room is left, show the most recent
+  // finished ones above them (dimmed, with a check) instead of empty space.
+  function backfillDone(fv: FinalsView): FinalsView {
+    if (family !== "large" || pool !== upcoming || fv.moreCount > 0 || fv.rows.length < upcoming.length) return fv;
+    const done = all.slice(0, all.length - upcoming.length);
+    for (let i = done.length - 1; i >= 0; i--) {
+      if (s.maxItems > 0 && fv.rows.length >= s.maxItems) break;
+      const prev = fv.rows;
+      fv.rows = [row(done[i])].concat(prev);
+      if (finalsHeight(view) > budget) {
+        fv.rows = prev;
+        break;
+      }
+    }
+    return fv;
+  }
 }
 
 /**

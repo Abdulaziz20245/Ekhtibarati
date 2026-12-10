@@ -129,7 +129,7 @@ test("reset needs a second tap and clears courses and design", async ({ page }) 
   await page.getByRole("button", { name: "اضغط مرة أخرى للتأكيد" }).click();
   await expect(page.getByText("تمت إعادة كل شيء للوضع الافتراضي.")).toBeVisible();
   await expect(page.getByText("لم تختر أي مادة بعد")).toBeVisible();
-  await expect(page.getByRole("radio", { name: "عدّ تنازلي" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "الفاينل" })).toBeChecked();
 });
 
 test("a shared link (the widget's tap target) selects its courses", async ({ page }) => {

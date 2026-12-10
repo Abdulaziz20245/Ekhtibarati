@@ -95,7 +95,7 @@ export function generateScript(input: ScriptInput): string {
     WIDGET_RUNTIME_SOURCE,
     "",
     "await main(",
-    "  { ListWidget, Color, Font, LinearGradient, Point, Request, FileManager, Script, config },",
+    "  { ListWidget, Color, Font, LinearGradient, Point, Size, Rect, DrawContext, Request, FileManager, Script, config },",
     "  SETTINGS,",
     "  EMBEDDED_DATA,",
     "  META,",

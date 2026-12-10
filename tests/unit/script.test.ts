@@ -42,7 +42,7 @@ describe("generated Scriptable script", () => {
     const src = script();
     const used = new Set([...src.matchAll(/\bapi\.([A-Za-z]+)/g)].map((m) => m[1]));
     expect([...used].sort()).toEqual(
-      ["Color", "FileManager", "Font", "LinearGradient", "ListWidget", "Point", "Request", "Script", "config"].sort(),
+      ["Color", "DrawContext", "FileManager", "Font", "LinearGradient", "ListWidget", "Point", "Rect", "Request", "Script", "Size", "config"].sort(),
     );
     expect(src).not.toMatch(/\b(eval|Function\(|importModule|WebView|document\.|window\.)/);
   });
@@ -65,14 +65,15 @@ describe("generated Scriptable script", () => {
   it("renders every size and layout in both languages without crashing", async () => {
     vi.useFakeTimers({ now: riyadh("2026-12-12T21:00:00"), toFake: ["Date"] });
     for (const family of ["small", "medium", "large", "accessoryRectangular", "accessoryInline", "accessoryCircular"])
-      for (const layout of ["countdown", "list", "timeline"] as const)
+      for (const layout of ["finals", "countdown", "list", "timeline"] as const)
         for (const lang of ["ar", "en"] as const) {
           const mock = createScriptableMock({ family });
           await runGeneratedScript(script({ layout, lang, showTitle: true, showTerm: true }), mock.api);
           expect(mock.widget, `${family}/${layout}/${lang}`).not.toBeNull();
           expect(mock.completed).toBe(true);
           const t = texts(mock.widget!).join("|");
-          expect(t).toContain("COE 292");
+          // The round lock-screen widget only has room for the day count.
+          if (family !== "accessoryCircular") expect(t).toContain("COE 292");
           expect(t).not.toContain("تعذّر");
           expect(t).not.toContain("Couldn't load");
         }

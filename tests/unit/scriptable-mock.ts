@@ -25,6 +25,7 @@ function makeContainer(type: "widget" | "stack"): Node & Record<string, unknown>
       rightAlignText() { leaf.props.align = "right"; },
       centerAlignText() { leaf.props.align = "center"; },
       applyTimerStyle() { leaf.style = "timer"; },
+      applyRelativeStyle() { leaf.style = "relative"; },
     });
   Object.assign(node, {
     addText(text: string) { return textLike(addLeaf({ type: "text", text, children: [], props: {} })); },
@@ -75,6 +76,15 @@ export function createScriptableMock(opts: MockOptions = {}) {
   });
   class LinearGradient { colors: unknown[] = []; locations: number[] = []; startPoint: unknown; endPoint: unknown; }
   class Point { constructor(public x: number, public y: number) {} }
+  class Size { constructor(public w: number, public h: number) {} }
+  class Rect { constructor(public x: number, public y: number, public w: number, public h: number) {} }
+  class DrawContext {
+    size: unknown; opaque = false; respectScreenScale = true; ops = 0;
+    setFillColor() { this.ops++; }
+    fillRect() { this.ops++; }
+    fillEllipse() { this.ops++; }
+    getImage() { return { image: true, ops: this.ops }; }
+  }
   class Request {
     timeoutInterval = 60;
     headers: Record<string, string> = {};
@@ -106,6 +116,9 @@ export function createScriptableMock(opts: MockOptions = {}) {
     Font,
     LinearGradient,
     Point,
+    Size,
+    Rect,
+    DrawContext,
     Request,
     FileManager: { local: () => fm },
     Script: {

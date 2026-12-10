@@ -35,9 +35,11 @@ for (const width of WIDTHS)
     }
 
 for (const size of ["small", "medium", "large"] as const)
-  for (const layout of ["countdown", "list", "timeline"] as const)
+  for (const layout of ["finals", "countdown", "list", "timeline"] as const)
     for (const lang of ["ar", "en"] as const)
       for (const theme of ["light", "dark"] as const) {
+        // The finals design is always dark, so one theme is enough.
+        if (layout === "finals" && theme === "dark") continue;
         test(`widget ${size} ${layout} ${lang} ${theme}`, async ({ page }) => {
           await page.setViewportSize({ width: 1280, height: 900 });
           await seed(page, { siteLang: lang, previewSize: size, widget: { v: 1, lang, layout, theme } });

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildView, calendarDaysUntil, contentHeight, estimateHeight, contrast, countdownFor, DEFAULT_SETTINGS, examStatus, formatDate,
+  buildView, calendarDaysUntil, contentHeight, finalsBig, estimateHeight, contrast, countdownFor, DEFAULT_SETTINGS, examStatus, formatDate,
   formatTime, nextRefreshMs, parseLocation, pickExams, resolvePalette, riyadhDayIndex, riyadhToEpochMs,
   roomsFor, sanitizeSettings, toExam, validateDataset, type WidgetSettings, type WireExam,
 } from "@/lib/widget/core";
 import { riyadh, termDataset } from "./fixtures";
 
-const S = (over: Partial<WidgetSettings> = {}) => sanitizeSettings({ ...DEFAULT_SETTINGS, ...over });
+// The classic layouts' tests were written against these defaults; the finals design has its own tests.
+const S = (over: Partial<WidgetSettings> = {}) =>
+  sanitizeSettings({ ...DEFAULT_SETTINGS, layout: "countdown", showTitle: false, ...over });
 
 describe("time in Asia/Riyadh", () => {
   it("converts wall-clock times without Date parsing", () => {
@@ -96,7 +98,7 @@ describe("untrusted input", () => {
   });
   it("sanitizes settings and fixes unsupported combinations", () => {
     expect(sanitizeSettings({ layout: "spiral", accent: "red", maxItems: 99, heading: "  a   b  " })).toMatchObject({
-      layout: "countdown", accent: "#0E7A5A", maxItems: 8, heading: "a b",
+      layout: "finals", accent: "#0E7A5A", maxItems: 8, heading: "a b",
     });
     expect(sanitizeSettings({ theme: "system", background: "gradient" }).background).toBe("tint");
     expect(sanitizeSettings({ theme: "dark", background: "gradient" }).background).toBe("gradient");
@@ -208,5 +210,68 @@ describe("view model", () => {
     expect(nextRefreshMs(e, riyadh("2026-12-17T07:00:00"), 6)).toBe(riyadh("2026-12-17T08:00:00"));
     expect(nextRefreshMs(e, riyadh("2026-12-16T22:00:00"), 6)).toBe(riyadh("2026-12-17T00:00:00"));
     expect(nextRefreshMs([], riyadh("2026-12-16T10:00:00"), 6)).toBe(riyadh("2026-12-16T16:00:00"));
+  });
+});
+
+describe("finals design", () => {
+  const data = termDataset();
+  const F = (over: Partial<WidgetSettings> = {}) => sanitizeSettings({ ...DEFAULT_SETTINGS, ...over });
+  const twelve = pickExams(data.exams, data.exams, data.exams.slice(0, 12).map((e) => e[0])).exams;
+  const five = pickExams(data.exams, data.exams, ["ICS321", "SWE363", "ICS343", "COE292", "MATH201"]).exams;
+
+  it("is the default design", () => {
+    expect(DEFAULT_SETTINGS.layout).toBe("finals");
+  });
+
+  it("fits every size, language and course count, and keeps the next exam", () => {
+    for (const family of ["small", "medium", "large"] as const)
+      for (const lang of ["ar", "en"] as const)
+        for (const exams of [five.slice(0, 1), five.slice(0, 2), five, twelve])
+          for (const extras of [false, true])
+            for (const now of ["2026-12-01T00:00:00", "2026-12-15T07:00:00", "2026-12-15T08:30:00"]) {
+              const v = buildView({
+                exams, settings: F({ lang, showTerm: extras, showLocation: extras }), family,
+                nowMs: riyadh(now), termLabel: "Term 261", updatedAt: data.fetchedAt, stale: extras,
+              });
+              const label = `${family}/${lang}/${exams.length}/${extras}/${now}`;
+              expect(v.finals, label).toBeTruthy();
+              expect(estimateHeight(v), label).toBeLessThanOrEqual(contentHeight(family, "comfortable"));
+              expect(v.finals!.next, label).toBeTruthy();
+              expect(v.finals!.segments, label).toHaveLength(exams.length);
+            }
+  });
+
+  it("gives each course its own color and counts finished exams", () => {
+    const v = buildView({ exams: five, settings: F({ lang: "en" }), family: "large", nowMs: riyadh("2026-12-18T00:00:00"), termLabel: "Term 261", updatedAt: null });
+    const f = v.finals!;
+    expect(new Set(f.segments.map((s) => s.color)).size).toBe(5);
+    expect(f.segments.map((s) => s.state)).toEqual(["done", "done", "done", "next", "later"]);
+    expect(f.progressLabel).toBe("3/5 DONE");
+    expect(f.header).toBe("FINALS");
+    expect(f.glow).toBe(f.next!.color);
+    // Spare room on the large widget shows the finished exams too, dimmed.
+    expect(f.rows.map((r) => r.done)).toEqual([true, true, false, false]);
+    expect(f.moreCount).toBe(0);
+  });
+
+  it("counts down in days and hours, then with a live timer, then says good luck", () => {
+    const start = riyadhToEpochMs("2026-12-17", "19:00");
+    expect(finalsBig(start, riyadh("2026-12-14T14:00:00"), "en")).toEqual({ kind: "text", value: "3", unit: "days 5h" });
+    expect(finalsBig(start, riyadh("2026-12-14T14:00:00"), "ar")).toEqual({ kind: "text", value: "3", unit: "أيام 5س" });
+    expect(finalsBig(start, riyadh("2026-12-17T09:00:00"), "en")).toEqual({ kind: "timer", targetMs: start });
+    expect(finalsBig(start, riyadh("2026-12-17T19:10:00"), "en")).toMatchObject({ kind: "text", value: "NOW" });
+  });
+
+  it("shows the room instead of the course name on exam day", () => {
+    const v = buildView({ exams: five, settings: F({ lang: "en" }), family: "medium", nowMs: riyadh("2026-12-15T06:00:00"), termLabel: "Term 261", updatedAt: null });
+    expect(v.finals!.next!.code).toBe("COE 292");
+    expect(v.finals!.nextSub).toBe(v.finals!.next!.location);
+  });
+
+  it("celebrates when every exam is over", () => {
+    const v = buildView({ exams: five, settings: F({ lang: "en" }), family: "medium", nowMs: riyadh("2026-12-30T00:00:00"), termLabel: "Term 261", updatedAt: null });
+    expect(v.finals!.next).toBeNull();
+    expect(v.finals!.allDone?.title).toBe("Finals finished");
+    expect(v.finals!.progressLabel).toBe("5/5 DONE");
   });
 });

@@ -10,6 +10,11 @@
  */
 import {
   buildView,
+  DAY_MS,
+  FINALS_BG,
+  FINALS_DONE,
+  FINALS_GLOW,
+  FINALS_SCALE,
   formatHoursMinutes,
   nextRefreshMs,
   pickExams,
@@ -18,6 +23,8 @@ import {
   validateDataset,
   type Dataset,
   type Family,
+  type FinalsRow,
+  type FinalsView,
   type HeroView,
   type Palette,
   type RowView,
@@ -43,6 +50,7 @@ interface SText {
 }
 interface SDate extends SText {
   applyTimerStyle(): void;
+  applyRelativeStyle(): void;
 }
 interface SStack {
   backgroundColor: SColor;
@@ -62,6 +70,8 @@ interface SStack {
 }
 interface SWidget {
   backgroundColor: SColor;
+  backgroundImage: unknown;
+  addAccessoryWidgetBackground: boolean;
   backgroundGradient: unknown;
   refreshAfterDate: Date;
   url: string;
@@ -90,6 +100,15 @@ interface SRequest {
   response: { statusCode?: number } | null;
   loadJSON(): Promise<unknown>;
 }
+interface SDrawContext {
+  size: unknown;
+  opaque: boolean;
+  respectScreenScale: boolean;
+  setFillColor(c: SColor): void;
+  fillRect(r: unknown): void;
+  fillEllipse(r: unknown): void;
+  getImage(): unknown;
+}
 interface SGradient {
   colors: SColor[];
   locations: number[];
@@ -105,6 +124,9 @@ export interface ScriptableAPI {
   Font: Record<string, FontFactory>;
   LinearGradient: new () => SGradient;
   Point: new (x: number, y: number) => unknown;
+  Size: new (w: number, h: number) => unknown;
+  Rect: new (x: number, y: number, w: number, h: number) => unknown;
+  DrawContext: new () => SDrawContext;
   Request: new (url: string) => SRequest;
   FileManager: { local(): SFileManager };
   Script: { setWidget(w: SWidget): void; complete(): void };
@@ -484,40 +506,374 @@ function timelineBlock(ctx: Ctx, parent: Parent): void {
 function accessory(ctx: Ctx, w: SWidget, family: Family): void {
   const hero = ctx.view.hero;
   const lang = ctx.view.lang;
-  const short = function (h: HeroView): string {
-    if (h.bigNumber !== null) return h.bigNumber + (lang === "ar" ? " " + h.bigLabel : "d");
-    if (h.countdown && h.countdown.kind === "timer") return formatHoursMinutes(h.countdown.targetMs - ctx.nowMs, lang);
-    return h.bigLabel;
+  const F = ctx.api.Font;
+  const align = function (t: SText) {
+    if (ctx.rtl) t.rightAlignText();
+    return t;
   };
+  if (family === "accessoryCircular") w.addAccessoryWidgetBackground = true;
   if (!hero) {
-    w.addText(ctx.view.empty ? ctx.view.empty.title : "—");
+    const msg = ctx.view.empty ? ctx.view.empty.title : "—";
+    const t = w.addText(msg);
+    t.font = F.semiboldSystemFont(12);
+    t.minimumScaleFactor = 0.6;
+    if (family === "accessoryCircular") t.centerAlignText();
+    else align(t);
     return;
   }
   if (family === "accessoryInline") {
-    w.addText(hero.code + " · " + short(hero));
+    const wd = hero.dateLabel.split(/[ ,]/)[0];
+    const t = w.addText(hero.code + " · " + (hero.countdown && hero.countdown.kind === "timer" ? formatHoursMinutes(hero.startMs - ctx.nowMs, lang) : hero.timeLabel + " " + wd));
+    t.font = F.semiboldSystemFont(12);
     return;
   }
   if (family === "accessoryCircular") {
-    const t = w.addText(hero.bigNumber !== null ? hero.bigNumber : short(hero));
-    t.font = ctx.api.Font.boldSystemFont(hero.bigNumber !== null ? 24 : 12);
-    t.centerAlignText();
-    const c = w.addText(hero.code);
-    c.font = ctx.api.Font.mediumSystemFont(9);
-    c.centerAlignText();
+    const days = Math.max(0, Math.floor((hero.startMs - ctx.nowMs) / DAY_MS));
+    const n = w.addText(String(days));
+    n.font = F.heavyRoundedSystemFont(20);
+    n.minimumScaleFactor = 0.6;
+    n.centerAlignText();
+    const u = w.addText(lang === "ar" ? (days === 1 ? "يوم" : days <= 10 ? "أيام" : "يومًا") : days === 1 ? "day" : "days");
+    u.font = F.semiboldSystemFont(9);
+    u.centerAlignText();
     return;
   }
-  const a = w.addText(lang === "ar" ? "الاختبار القادم" : "Next exam");
-  a.font = ctx.api.Font.semiboldSystemFont(11);
-  a.textOpacity = 0.8;
-  const b = w.addText(hero.code + " · " + short(hero));
-  b.font = ctx.api.Font.boldSystemFont(15);
-  const c = w.addText(hero.dateLabel + " · " + hero.timeLabel);
-  c.font = ctx.api.Font.mediumSystemFont(12);
-  if (ctx.rtl) {
-    a.rightAlignText();
-    b.rightAlignText();
-    c.rightAlignText();
+  const a = align(w.addText((lang === "ar" ? "القادم · " : "NEXT · ") + hero.code));
+  a.font = F.heavySystemFont(13);
+  a.lineLimit = 1;
+  a.minimumScaleFactor = 0.7;
+  if (hero.status === "started") {
+    const b = align(w.addText(hero.bigLabel));
+    b.font = F.semiboldRoundedSystemFont(13);
+  } else {
+    const d = w.addDate(new Date(hero.startMs));
+    d.applyRelativeStyle();
+    d.font = F.semiboldRoundedSystemFont(13);
+    d.lineLimit = 1;
+    align(d);
   }
+  const c = align(w.addText(hero.dateLabel + " · " + hero.timeLabel));
+  c.font = F.mediumSystemFont(11);
+  c.textOpacity = 0.75;
+  c.lineLimit = 1;
+  c.minimumScaleFactor = 0.7;
+}
+
+/* ------------------------------------------------------------------ */
+/* The "finals" design                                                */
+/* ------------------------------------------------------------------ */
+
+const FINALS_PIXELS = { small: [340, 340], medium: [720, 340], large: [720, 760] };
+
+function fcolor(ctx: Ctx, hex: string, alpha?: number): SColor {
+  return new ctx.api.Color(hex, alpha === undefined ? 1 : alpha);
+}
+
+function ftext(
+  ctx: Ctx,
+  parent: Parent,
+  str: string,
+  size: number,
+  weight: Weight,
+  rounded: boolean,
+  hex: string,
+  alpha?: number,
+): SText {
+  const t = parent.addText(str);
+  const name = weight + (rounded ? "RoundedSystemFont" : "SystemFont");
+  t.font = (ctx.api.Font[name] || ctx.api.Font.systemFont)(size);
+  t.textColor = fcolor(ctx, hex, alpha);
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.6;
+  return t;
+}
+
+/** One line aligned to the reading start. */
+function fline(
+  ctx: Ctx,
+  parent: Parent,
+  str: string,
+  size: number,
+  weight: Weight,
+  rounded: boolean,
+  hex: string,
+  alpha?: number,
+): SText {
+  const row = hstack(parent);
+  if (ctx.rtl) row.addSpacer();
+  const t = ftext(ctx, row, str, size, weight, rounded, hex, alpha);
+  if (ctx.rtl) t.rightAlignText();
+  else row.addSpacer();
+  return t;
+}
+
+function glowSpot(dc: SDrawContext, ctx: Ctx, hex: string, cx: number, cy: number, maxR: number, alpha: number): void {
+  const steps = 16;
+  for (let i = 0; i < steps; i++) {
+    const r = maxR * (1 - i / steps);
+    dc.setFillColor(fcolor(ctx, hex, alpha));
+    dc.fillEllipse(new ctx.api.Rect(cx - r, cy - r, r * 2, r * 2));
+  }
+}
+
+function finalsBackground(ctx: Ctx, w: SWidget, f: FinalsView, family: Family): void {
+  w.backgroundColor = fcolor(ctx, FINALS_BG);
+  try {
+    const px = FINALS_PIXELS[family === "large" ? "large" : family === "medium" ? "medium" : "small"];
+    const W = px[0];
+    const H = px[1];
+    const dc = new ctx.api.DrawContext();
+    dc.size = new ctx.api.Size(W, H);
+    dc.opaque = true;
+    dc.respectScreenScale = false;
+    dc.setFillColor(fcolor(ctx, FINALS_BG));
+    dc.fillRect(new ctx.api.Rect(0, 0, W, H));
+    const big = Math.max(W, H);
+    // The glow sits behind the reading start: top left in English, top right in Arabic.
+    glowSpot(dc, ctx, f.glow, ctx.rtl ? W * 0.88 : W * 0.12, H * 0.05, big * 0.75, 0.035);
+    glowSpot(dc, ctx, FINALS_GLOW, ctx.rtl ? W * 0.02 : W * 0.98, H * 1.02, big * 0.6, 0.028);
+    w.backgroundImage = dc.getImage();
+  } catch (_e) {
+    /* the plain color is enough */
+  }
+}
+
+/** Segmented bar: white = done, the course color = next, faint = later. */
+function progressBar(ctx: Ctx, parent: Parent, f: FinalsView, width: number, height: number): void {
+  const n = f.segments.length;
+  if (!n) return;
+  const gap = n > 8 ? 2 : 4;
+  const segW = Math.max(2, (width - gap * (n - 1)) / n);
+  const row = parent.addStack();
+  row.layoutHorizontally();
+  row.spacing = gap;
+  const list = ctx.rtl ? f.segments.slice().reverse() : f.segments;
+  for (let i = 0; i < list.length; i++) {
+    const seg = row.addStack();
+    seg.size = new ctx.api.Size(segW, height);
+    seg.cornerRadius = height / 2;
+    const sg = list[i];
+    seg.backgroundColor =
+      sg.state === "done" ? fcolor(ctx, "#FFFFFF", 0.85) : sg.state === "next" ? fcolor(ctx, sg.color) : fcolor(ctx, "#FFFFFF", 0.14);
+  }
+}
+
+function bigCountdownNode(ctx: Ctx, parent: Parent, f: FinalsView, k: "small" | "medium" | "large"): void {
+  const big = f.big;
+  if (!big) return;
+  const row = hstack(parent);
+  row.bottomAlignContent();
+  if (ctx.rtl) row.addSpacer();
+  if (big.kind === "timer") {
+    // Under a day: a live timer that keeps ticking between refreshes.
+    const d = row.addDate(new Date(big.targetMs));
+    d.applyTimerStyle();
+    d.font = ctx.api.Font.heavyRoundedSystemFont(FINALS_SCALE.timer[k]);
+    d.textColor = fcolor(ctx, "#FFFFFF");
+    d.lineLimit = 1;
+    d.minimumScaleFactor = 0.5;
+    if (ctx.rtl) d.rightAlignText();
+  } else {
+    const parts: Array<(s: SStack) => void> = [
+      function (s) {
+        ftext(ctx, s, big.value, FINALS_SCALE.big[k], "heavy", true, "#FFFFFF");
+      },
+      function (s) {
+        s.addSpacer(5);
+      },
+      function (s) {
+        const unit = s.addStack();
+        unit.setPadding(0, 0, k === "large" ? 8 : 7, 0);
+        ftext(ctx, unit, big.unit, FINALS_SCALE.unit, "semibold", true, "#FFFFFF", 0.6);
+      },
+    ];
+    slots(ctx, row, parts);
+  }
+  if (!ctx.rtl) row.addSpacer();
+}
+
+function finalsAllDone(ctx: Ctx, parent: Parent, f: FinalsView, scale: number): void {
+  const a = f.allDone;
+  if (!a) return;
+  fline(ctx, parent, a.tag, FINALS_SCALE.label * scale, "heavy", false, FINALS_DONE);
+  parent.addSpacer(4);
+  fline(ctx, parent, a.title, FINALS_SCALE.allDone * scale, "heavy", true, "#FFFFFF");
+  fline(ctx, parent, a.subtitle, FINALS_SCALE.date * scale, "medium", false, "#FFFFFF", 0.6);
+}
+
+function finalsHero(ctx: Ctx, parent: Parent, f: FinalsView, k: "small" | "medium"): SStack {
+  const col = vstack(parent);
+  if (!f.next) {
+    finalsAllDone(ctx, col, f, 1);
+    col.addSpacer();
+    return col;
+  }
+  const warn = k === "small" && f.warning;
+  fline(ctx, col, warn ? f.warning! : f.label, FINALS_SCALE.label, "heavy", false, warn ? "#F59E0B" : f.next.color);
+  col.addSpacer(2);
+  fline(ctx, col, f.next.code + (f.next.missing ? " ⚠︎" : ""), FINALS_SCALE.code[k], "heavy", true, "#FFFFFF");
+  if (f.nextSub) fline(ctx, col, f.nextSub, FINALS_SCALE.sub, "medium", false, "#FFFFFF", 0.6);
+  col.addSpacer();
+  bigCountdownNode(ctx, col, f, k);
+  col.addSpacer(2);
+  fline(ctx, col, f.next.dateLabel + " · " + f.next.timeLabel, FINALS_SCALE.date, "semibold", false, "#FFFFFF", 0.85);
+  return col;
+}
+
+function finalsRowNode(ctx: Ctx, parent: Parent, r: FinalsRow, card: boolean): void {
+  const row = hstack(parent);
+  if (card) {
+    row.backgroundColor = r.next ? fcolor(ctx, r.color, 0.18) : fcolor(ctx, "#FFFFFF", 0.06);
+    row.cornerRadius = 12;
+    row.setPadding(FINALS_SCALE.cardPad, 10, FINALS_SCALE.cardPad, 10);
+  }
+  const dim = r.done;
+  const main = r.done ? 0.4 : 1;
+  const sub = r.done ? 0.3 : 0.6;
+  const second = card
+    ? [r.title, r.location].filter(function (x) { return !!x; }).join(" · ") || r.shortDate + " · " + r.timeLabel
+    : r.shortDate + " · " + r.timeLabel;
+  slots(ctx, row, [
+    function (s) {
+      const bar = s.addStack();
+      bar.size = new ctx.api.Size(4, card ? 28 : 26);
+      bar.cornerRadius = 2;
+      bar.backgroundColor = dim ? fcolor(ctx, "#FFFFFF", 0.25) : fcolor(ctx, r.color);
+    },
+    function (s) {
+      s.addSpacer(8);
+    },
+    function (s) {
+      const col = vstack(s);
+      const code = (r.done ? "✓ " : "") + r.code + (r.missing ? " ⚠︎" : "");
+      fline(ctx, col, code, FINALS_SCALE.rowCode, "bold", true, "#FFFFFF", main);
+      fline(ctx, col, second, FINALS_SCALE.rowMeta, "medium", false, "#FFFFFF", sub);
+    },
+    function (s) {
+      if (card) s.addSpacer(8);
+    },
+    function (s) {
+      if (!card) return;
+      const right = vstack(s);
+      const a = ftext(ctx, right, r.dateLabel, 12, "bold", true, "#FFFFFF", main);
+      const b = ftext(ctx, right, r.timeLabel, FINALS_SCALE.rowMeta, "medium", false, "#FFFFFF", sub);
+      if (ctx.rtl) {
+        a.leftAlignText();
+        b.leftAlignText();
+      } else {
+        a.rightAlignText();
+        b.rightAlignText();
+      }
+    },
+  ]);
+}
+
+function moreLine(ctx: Ctx, parent: Parent, f: FinalsView): void {
+  if (f.moreCount <= 0) return;
+  fline(ctx, parent, "+" + f.moreCount + " " + (ctx.view.lang === "ar" ? "أخرى" : "more"), FINALS_SCALE.rowMeta, "medium", false, "#FFFFFF", 0.6);
+}
+
+function renderFinals(ctx: Ctx, w: SWidget, f: FinalsView, family: Family): void {
+  const P = FINALS_SCALE.padding;
+  w.setPadding(P, P, P, P);
+  finalsBackground(ctx, w, f, family);
+  const v = ctx.view;
+  if (v.empty) {
+    w.addSpacer();
+    fline(ctx, w, v.empty.title, 15, "bold", true, "#FFFFFF");
+    w.addSpacer(3);
+    fline(ctx, w, v.empty.subtitle, TYPE_SCALE.meta, "medium", false, "#FFFFFF", 0.6);
+    w.addSpacer();
+    return;
+  }
+  if (family === "small") {
+    finalsHero(ctx, w, f, "small");
+    w.addSpacer(8);
+    progressBar(ctx, w, f, 130, FINALS_SCALE.bar);
+    return;
+  }
+  if (family === "medium") {
+    const body = hstack(w);
+    body.topAlignContent();
+    slots(ctx, body, [
+      function (s) {
+        finalsHero(ctx, s, f, "medium");
+      },
+      function (s) {
+        s.addSpacer();
+      },
+      function (s) {
+        const right = vstack(s);
+        if (f.lastOne) {
+          fline(ctx, right, f.lastOne.title, FINALS_SCALE.rowCode, "bold", true, "#FFFFFF");
+          fline(ctx, right, f.lastOne.subtitle, FINALS_SCALE.sub, "medium", false, "#FFFFFF", 0.6);
+        } else {
+          for (let i = 0; i < f.rows.length; i++) {
+            if (i > 0) right.addSpacer(FINALS_SCALE.rowGap);
+            finalsRowNode(ctx, right, f.rows[i], false);
+          }
+          if (f.moreCount > 0) {
+            right.addSpacer(4);
+            moreLine(ctx, right, f);
+          }
+        }
+        right.addSpacer();
+        fline(ctx, right, f.warning || f.progressLabel, FINALS_SCALE.progress, "heavy", false, f.warning ? "#F59E0B" : "#FFFFFF", f.warning ? 1 : 0.6);
+        right.addSpacer(4);
+        progressBar(ctx, right, f, 130, 4);
+      },
+    ]);
+    return;
+  }
+  // Large
+  const head = hstack(w);
+  slots(ctx, head, [
+    function (s) {
+      if (f.header) ftext(ctx, s, f.header, FINALS_SCALE.header, "heavy", false, "#FFFFFF", 0.6);
+    },
+    function (s) {
+      s.addSpacer();
+    },
+    function (s) {
+      ftext(ctx, s, f.warning || f.progressLabel, FINALS_SCALE.header, "semibold", true, f.warning ? "#F59E0B" : "#FFFFFF", f.warning ? 1 : 0.6);
+    },
+  ]);
+  w.addSpacer(8);
+  if (f.next) {
+    const next = f.next;
+    const top = hstack(w);
+    top.bottomAlignContent();
+    slots(ctx, top, [
+      function (s) {
+        const left = vstack(s);
+        fline(ctx, left, f.label, FINALS_SCALE.header, "heavy", false, next.color);
+        fline(ctx, left, next.code + (next.missing ? " ⚠︎" : ""), FINALS_SCALE.code.large, "heavy", true, "#FFFFFF");
+        const meta = next.dateLabel + " · " + next.timeLabel + (next.location ? " · " + next.location : "");
+        fline(ctx, left, meta, FINALS_SCALE.date, "semibold", false, "#FFFFFF", 0.85);
+      },
+      function (s) {
+        s.addSpacer(8);
+      },
+      function (s) {
+        const right = vstack(s);
+        bigCountdownNode(ctx, right, f, "large");
+      },
+    ]);
+  } else {
+    finalsAllDone(ctx, w, f, 1.15);
+  }
+  w.addSpacer(10);
+  progressBar(ctx, w, f, 300, FINALS_SCALE.bar);
+  w.addSpacer(12);
+  for (let i = 0; i < f.rows.length; i++) {
+    if (i > 0) w.addSpacer(FINALS_SCALE.cardGap);
+    finalsRowNode(ctx, w, f.rows[i], true);
+  }
+  if (f.moreCount > 0) {
+    w.addSpacer(1);
+    moreLine(ctx, w, f);
+  }
+  w.addSpacer();
 }
 
 export function renderWidget(api: ScriptableAPI, view: View, nowMs: number): SWidget {
@@ -526,6 +882,10 @@ export function renderWidget(api: ScriptableAPI, view: View, nowMs: number): SWi
   const family = view.family;
   if (family.indexOf("accessory") === 0) {
     accessory(ctx, w, family);
+    return w;
+  }
+  if (view.finals) {
+    renderFinals(ctx, w, view.finals, family);
     return w;
   }
   const pad = TYPE_SCALE.padding[view.density];

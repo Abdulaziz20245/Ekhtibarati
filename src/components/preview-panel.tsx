@@ -143,6 +143,23 @@ function previewLabel(view: View, sizeLabel: string, previewWord: string): strin
   const parts = [`${previewWord} · ${sizeLabel}`];
   if (view.heading) parts.push(view.heading);
   if (view.empty) parts.push(`${view.empty.title}. ${view.empty.subtitle}`);
+  const f = view.finals;
+  if (f) {
+    if (f.header) parts.push(f.header);
+    if (f.next) {
+      const big = f.big && f.big.kind === "text" ? `${f.big.value} ${f.big.unit}` : "";
+      parts.push([f.label, f.next.code, f.next.dateLabel, f.next.timeLabel, big, f.next.location].filter(Boolean).join(", "));
+    }
+    if (f.allDone) parts.push(`${f.allDone.title} ${f.allDone.subtitle}`);
+    if (f.lastOne) parts.push(f.lastOne.title);
+    for (const r of f.rows) {
+      if (r.next) continue;
+      parts.push([r.code, r.dateLabel, r.timeLabel, r.location].filter(Boolean).join(", "));
+    }
+    if (f.moreCount > 0) parts.push(`+${f.moreCount}`);
+    if (!view.empty) parts.push(f.warning || f.progressLabel);
+    return parts.join(". ");
+  }
   const rows = [...(view.hero ? [view.hero] : []), ...view.rows, ...view.groups.flatMap((g) => g.rows)];
   for (const r of rows) {
     const bits = [r.code, r.dateLabel, r.timeLabel];

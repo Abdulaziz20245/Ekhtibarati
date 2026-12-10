@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarRange, Check, ListOrdered, Pipette, RotateCcw, Timer } from "lucide-react";
+import { CalendarRange, Check, GraduationCap, ListOrdered, Pipette, RotateCcw, Timer } from "lucide-react";
 import { useId } from "react";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { PreviewSize } from "@/lib/prefs/storage";
@@ -32,6 +32,7 @@ interface Props {
 }
 
 const LAYOUTS: { id: Layout; icon: typeof Timer }[] = [
+  { id: "finals", icon: GraduationCap },
   { id: "countdown", icon: Timer },
   { id: "list", icon: ListOrdered },
   { id: "timeline", icon: CalendarRange },
@@ -44,84 +45,106 @@ export function Customizer({ settings: s, size, onChange, onSize, onReset }: Pro
     onChange(sanitizeSettings({ ...s, [key]: value }));
 
   const adjusted = accentWasAdjusted(s);
+  // The finals design has its own fixed look, so the appearance controls don't apply to it.
+  const finals = s.layout === "finals";
 
   return (
     <div className="space-y-6">
       <Group title={t("groupLayout")}>
         <LayoutTiles value={s.layout} onChange={(v) => set("layout", v)} />
+        {finals ? <p className="mt-3 text-xs text-muted">{t("finalsNote")}</p> : null}
         <div className="mt-4">
           <Segmented<PreviewSize>
             label={t("previewSize")}
             value={size}
             onChange={onSize}
-            options={(["small", "medium", "large"] as const).map((v) => ({ value: v, label: t(`size_${v}`) }))}
+            options={(["small", "medium", "large"] as const).map((v) => ({
+              value: v,
+              label: t(`size_${v}`),
+            }))}
           />
         </div>
       </Group>
 
-      <Group title={t("groupAppearance")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Segmented<ThemeMode>
-            label={t("theme")}
-            value={s.theme}
-            onChange={(v) => set("theme", v)}
-            options={(["system", "light", "dark"] as const).map((v) => ({ value: v, label: t(`theme_${v}`) }))}
-          />
-          <Segmented<FontStyle>
-            label={t("font")}
-            value={s.font}
-            onChange={(v) => set("font", v)}
-            options={(["system", "rounded"] as const).map((v) => ({
-              value: v,
-              label: <span className={v === "rounded" ? "widget-font-rounded" : ""}>{t(`font_${v}`)}</span>,
-            }))}
-          />
-        </div>
-        <div className="mt-4">
-          <Segmented<BackgroundStyle>
-            label={t("background")}
-            value={s.background}
-            onChange={(v) => set("background", v)}
-            size="sm"
-            options={(["plain", "tint", "gradient", "accent"] as const).map((v) => ({
-              value: v,
-              label: t(`background_${v}`),
-              disabled: v === "gradient" && s.theme === "system",
-              title: v === "gradient" && s.theme === "system" ? t("gradientNeedsTheme") : undefined,
-            }))}
-          />
-          {s.theme === "system" ? <p className="mt-2 text-xs text-muted">{t("gradientNeedsTheme")}</p> : null}
-        </div>
-        <div className="mt-4">
-          <AccentPicker value={s.accent} onChange={(v) => set("accent", v)} />
-          {adjusted ? (
-            <p className="mt-2 text-xs text-muted" aria-live="polite">
-              {t("contrastAdjusted")}
-            </p>
-          ) : null}
-        </div>
-        <div className="mt-4">
-          <Segmented<Density>
-            label={t("density")}
-            value={s.density}
-            onChange={(v) => set("density", v)}
-            options={(["comfortable", "compact"] as const).map((v) => ({ value: v, label: t(`density_${v}`) }))}
-          />
-        </div>
-      </Group>
+      {finals ? null : (
+        <Group title={t("groupAppearance")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Segmented<ThemeMode>
+              label={t("theme")}
+              value={s.theme}
+              onChange={(v) => set("theme", v)}
+              options={(["system", "light", "dark"] as const).map((v) => ({
+                value: v,
+                label: t(`theme_${v}`),
+              }))}
+            />
+            <Segmented<FontStyle>
+              label={t("font")}
+              value={s.font}
+              onChange={(v) => set("font", v)}
+              options={(["system", "rounded"] as const).map((v) => ({
+                value: v,
+                label: <span className={v === "rounded" ? "widget-font-rounded" : ""}>{t(`font_${v}`)}</span>,
+              }))}
+            />
+          </div>
+          <div className="mt-4">
+            <Segmented<BackgroundStyle>
+              label={t("background")}
+              value={s.background}
+              onChange={(v) => set("background", v)}
+              size="sm"
+              options={(["plain", "tint", "gradient", "accent"] as const).map((v) => ({
+                value: v,
+                label: t(`background_${v}`),
+                disabled: v === "gradient" && s.theme === "system",
+                title: v === "gradient" && s.theme === "system" ? t("gradientNeedsTheme") : undefined,
+              }))}
+            />
+            {s.theme === "system" ? <p className="mt-2 text-xs text-muted">{t("gradientNeedsTheme")}</p> : null}
+          </div>
+          <div className="mt-4">
+            <AccentPicker value={s.accent} onChange={(v) => set("accent", v)} />
+            {adjusted ? (
+              <p className="mt-2 text-xs text-muted" aria-live="polite">
+                {t("contrastAdjusted")}
+              </p>
+            ) : null}
+          </div>
+          <div className="mt-4">
+            <Segmented<Density>
+              label={t("density")}
+              value={s.density}
+              onChange={(v) => set("density", v)}
+              options={(["comfortable", "compact"] as const).map((v) => ({
+                value: v,
+                label: t(`density_${v}`),
+              }))}
+            />
+          </div>
+        </Group>
+      )}
 
       <Group title={t("groupContent")}>
         <div className="divide-y divide-line">
-          <Switch label={t("showCountdown")} checked={s.showCountdown} onChange={(v) => set("showCountdown", v)} />
+          {finals ? null : (
+            <Switch label={t("showCountdown")} checked={s.showCountdown} onChange={(v) => set("showCountdown", v)} />
+          )}
           <Switch label={t("showTitle")} checked={s.showTitle} onChange={(v) => set("showTitle", v)} />
           <Switch label={t("showLocation")} checked={s.showLocation} onChange={(v) => set("showLocation", v)} />
           <div>
             <Switch label={t("showHeading")} checked={s.showHeading} onChange={(v) => set("showHeading", v)} />
-            {s.showHeading ? <HeadingInput value={s.heading} onChange={(v) => set("heading", v)} lang={s.lang} /> : null}
+            {s.showHeading ? (
+              <HeadingInput value={s.heading} onChange={(v) => set("heading", v)} lang={s.lang} />
+            ) : null}
           </div>
           <Switch label={t("showTerm")} checked={s.showTerm} onChange={(v) => set("showTerm", v)} />
-          <Switch label={t("showUpdated")} checked={s.showUpdated} onChange={(v) => set("showUpdated", v)} />
-          <Switch label={t("highlightNext")} checked={s.highlightNext} onChange={(v) => set("highlightNext", v)} />
+          {finals ? null : (
+            <>
+              <Switch label={t("showUpdated")} checked={s.showUpdated} onChange={(v) => set("showUpdated", v)} />
+              <Switch label={t("highlightNext")} checked={s.highlightNext} onChange={(v) => set("highlightNext", v)} />
+            </>
+          )}
           <Switch label={t("showCompleted")} checked={s.showCompleted} onChange={(v) => set("showCompleted", v)} />
           <MaxItems value={s.maxItems} onChange={(v) => set("maxItems", v)} />
         </div>
@@ -142,17 +165,25 @@ export function Customizer({ settings: s, size, onChange, onSize, onReset }: Pro
             label={t("clock")}
             value={s.clock}
             onChange={(v) => set("clock", v)}
-            options={(["12h", "24h"] as const).map((v) => ({ value: v, label: t(`clock_${v}`) }))}
+            options={(["12h", "24h"] as const).map((v) => ({
+              value: v,
+              label: t(`clock_${v}`),
+            }))}
           />
         </div>
-        <div className="mt-4">
-          <Segmented<DateStyle>
-            label={t("dateStyle")}
-            value={s.dateStyle}
-            onChange={(v) => set("dateStyle", v)}
-            options={(["weekday", "date", "both"] as const).map((v) => ({ value: v, label: t(`dateStyle_${v}`) }))}
-          />
-        </div>
+        {finals ? null : (
+          <div className="mt-4">
+            <Segmented<DateStyle>
+              label={t("dateStyle")}
+              value={s.dateStyle}
+              onChange={(v) => set("dateStyle", v)}
+              options={(["weekday", "date", "both"] as const).map((v) => ({
+                value: v,
+                label: t(`dateStyle_${v}`),
+              }))}
+            />
+          </div>
+        )}
       </Group>
 
       <div className="border-t border-line pt-4">
@@ -175,7 +206,7 @@ function LayoutTiles({ value, onChange }: { value: Layout; onChange: (v: Layout)
   return (
     <fieldset>
       <legend className="sr-only">{t("groupLayout")}</legend>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {LAYOUTS.map(({ id, icon: Icon }) => {
           const on = value === id;
           return (
