@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { getSiteUrl } from "@/lib/site";
 import { STORAGE_KEY } from "@/lib/prefs/storage";
 import "./globals.css";
@@ -60,7 +61,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        {/* Only on Vercel, where the analytics endpoints exist. */}
+        {process.env.VERCEL ? <SiteAnalytics /> : null}
+      </body>
     </html>
   );
 }

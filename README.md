@@ -27,7 +27,7 @@ offline.
 - **Live preview** rendered from the same view model the widget uses, at the current Riyadh time, in light and dark.
 - **Install**: copy (with fallbacks), download `MyExams.js`, view the code, step-by-step instructions.
 - **Arabic first**, full RTL, with English. Course codes stay readable inside Arabic text.
-- **No accounts, no tracking.** Choices stay in this browser.
+- **No accounts, no cookies.** Choices stay in this browser. Visits are counted anonymously with Vercel Web Analytics.
 - **About page** (`/about`): what the site is, how it works, the unofficial-site notice, and an optional card about the maker.
 - **Feedback page** (`/feedback`): students send an idea, a problem or anything else, with an optional way to reply. Messages go to the maker's Discord channel; the site stores nothing.
 
@@ -67,7 +67,8 @@ Registrar JSON API ──► /api/exams/[term] (ISR, 1 h) ──► widget sync 
 
 ### Security and privacy
 
-- No accounts, passwords, student IDs or university credentials. No analytics, cookies, fingerprinting or IP-based storage.
+- No accounts, passwords, student IDs or university credentials. No cookies, fingerprinting or IP-based storage.
+- Analytics: [Vercel Web Analytics](https://vercel.com/docs/analytics) (anonymous, cookie-free page-view counts) and [Speed Insights](https://vercel.com/docs/speed-insights) (page-speed measurements), served from the site's own domain so the CSP stays `'self'`. Both strip the query and the `#` part of the URL (which holds course codes) before sending, and only load when deployed on Vercel. Turn them on in the project's Analytics and Speed Insights tabs. The Hobby plan includes 50,000 page views a month; custom events need Pro.
 - Strict security headers (CSP, `frame-ancestors 'none'`, `nosniff`, HSTS, referrer and permissions policies) in [`next.config.ts`](next.config.ts).
 - The only upstream request goes to the fixed Registrar URL for allowlisted terms, with a timeout and two retries.
 - Feedback is forwarded once to a Discord webhook and not stored or logged. The webhook URL stays on the server, only `discord.com` webhook addresses are accepted, and messages cannot ping anyone. The endpoint accepts same-origin JSON posts only, caps size, and filters bots with a hidden field, a minimum fill time and a small per-instance rate limit (no IP addresses involved).
