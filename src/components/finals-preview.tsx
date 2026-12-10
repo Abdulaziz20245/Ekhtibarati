@@ -257,7 +257,7 @@ function ExamRow({ ctx, r, card }: { ctx: Ctx; r: FinalsRow; card: boolean }) {
         style={{
           flex: "none",
           width: 4,
-          height: card ? 28 : 26,
+          height: 26,
           borderRadius: 2,
           background: r.done ? rgba("#FFFFFF", 0.25) : r.color,
         }}
@@ -412,9 +412,9 @@ export function FinalsBody({ view, nowMs }: { view: View; nowMs: number }) {
       ) : (
         <AllDone ctx={ctx} scale={1.15} />
       )}
-      <Gap h={10} />
+      <Gap h={FINALS_SCALE.barGapTop} />
       <ProgressBar f={f} height={FINALS_SCALE.bar} />
-      <Gap h={12} />
+      <Gap h={FINALS_SCALE.barGapBottom} />
       <Col style={{ gap: FINALS_SCALE.cardGap }}>
         {f.rows.map((r) => (
           <ExamRow key={r.id} ctx={ctx} r={r} card />

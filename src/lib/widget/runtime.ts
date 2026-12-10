@@ -736,7 +736,7 @@ function finalsRowNode(ctx: Ctx, parent: Parent, r: FinalsRow, card: boolean): v
   slots(ctx, row, [
     function (s) {
       const bar = s.addStack();
-      bar.size = new ctx.api.Size(4, card ? 28 : 26);
+      bar.size = new ctx.api.Size(4, 26);
       bar.cornerRadius = 2;
       bar.backgroundColor = dim ? fcolor(ctx, "#FFFFFF", 0.25) : fcolor(ctx, r.color);
     },
@@ -862,9 +862,9 @@ function renderFinals(ctx: Ctx, w: SWidget, f: FinalsView, family: Family): void
   } else {
     finalsAllDone(ctx, w, f, 1.15);
   }
-  w.addSpacer(10);
+  w.addSpacer(FINALS_SCALE.barGapTop);
   progressBar(ctx, w, f, 300, FINALS_SCALE.bar);
-  w.addSpacer(12);
+  w.addSpacer(FINALS_SCALE.barGapBottom);
   for (let i = 0; i < f.rows.length; i++) {
     if (i > 0) w.addSpacer(FINALS_SCALE.cardGap);
     finalsRowNode(ctx, w, f.rows[i], true);

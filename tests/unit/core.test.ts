@@ -250,8 +250,18 @@ describe("finals design", () => {
     expect(f.header).toBe("FINALS");
     expect(f.glow).toBe(f.next!.color);
     // Spare room on the large widget shows the finished exams too, dimmed.
-    expect(f.rows.map((r) => r.done)).toEqual([true, true, false, false]);
+    expect(f.rows.map((r) => r.done)).toEqual([true, true, true, false, false]);
     expect(f.moreCount).toBe(0);
+  });
+
+  it("fits five courses on the large widget in both languages, with names and rooms", () => {
+    for (const lang of ["ar", "en"] as const)
+      for (const now of ["2026-12-10T21:00:00", "2026-12-18T10:00:00", "2026-12-22T09:30:00"]) {
+        const v = buildView({ exams: five, settings: F({ lang, showTerm: true }), family: "large", nowMs: riyadh(now), termLabel: "Term 261", updatedAt: null });
+        expect(v.finals!.rows, `${lang} ${now}`).toHaveLength(5);
+        expect(v.finals!.moreCount).toBe(0);
+        expect(v.finals!.rows.every((r) => r.title && r.location)).toBe(true);
+      }
   });
 
   it("counts down in days and hours, then with a live timer, then says good luck", () => {

@@ -1143,8 +1143,11 @@ export const FINALS_SCALE = {
   rowCode: 13,
   rowMeta: 10,
   rowGap: 6,
-  cardGap: 5,
-  cardPad: 6,
+  cardGap: 4,
+  cardPad: 4,
+  /** Large: space above and below the progress bar. */
+  barGapTop: 8,
+  barGapBottom: 10,
   bar: 5,
   header: 11,
   progress: 9,
@@ -1235,9 +1238,9 @@ export function finalsHeight(v: View): number {
     flh(L, FINALS_SCALE.header) +
     8 +
     top +
-    10 +
+    FINALS_SCALE.barGapTop +
     FINALS_SCALE.bar +
-    12 +
+    FINALS_SCALE.barGapBottom +
     stackHeight(f.rows.map(function () { return finalsCardHeight(v); }), FINALS_SCALE.cardGap) +
     (f.moreCount > 0 ? 1 + flh(L, FINALS_SCALE.rowMeta) : 0)
   );
