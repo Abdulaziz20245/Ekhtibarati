@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Copy, Download, ExternalLink } from "lucide-react";
+import { CalendarPlus, Check, ChevronDown, Copy, Download, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SCRIPTABLE_APP_URL } from "@/lib/site";
 import { useI18n } from "./i18n";
@@ -69,9 +69,12 @@ interface Props {
   copyState: CopyState;
   onCopy: () => void;
   onDownload: () => void;
+  /** Courses are picked, so the calendar file can be made. */
+  canCalendar: boolean;
+  onCalendar: () => void;
 }
 
-export function InstallPanel({ pending, script, error, copyState, onCopy, onDownload }: Props) {
+export function InstallPanel({ pending, script, error, copyState, onCopy, onDownload, canCalendar, onCalendar }: Props) {
   const { t } = useI18n();
   const ready = script !== null;
   const kb = script ? (new TextEncoder().encode(script).length / 1024).toFixed(1) : "0";
@@ -153,6 +156,23 @@ export function InstallPanel({ pending, script, error, copyState, onCopy, onDown
         ))}
       </ol>
       <p className="mt-5 rounded-xl bg-surface-2 px-4 py-3 text-sm leading-relaxed text-ink-2">{t("syncNote")}</p>
+
+      <section aria-labelledby="no-app" className="mt-5 rounded-xl px-4 py-4 ring-1 ring-line ring-inset">
+        <h3 id="no-app" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <CalendarPlus aria-hidden className="size-4 text-brand" />
+          {t("noAppTitle")}
+        </h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{t("noAppBody")}</p>
+        <button
+          type="button"
+          onClick={onCalendar}
+          disabled={!canCalendar}
+          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink ring-1 ring-line-strong transition-colors ring-inset hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <CalendarPlus aria-hidden className="size-4" />
+          {t("noAppButton")}
+        </button>
+      </section>
 
       {ready ? (
         <details className="group mt-4" onToggle={(e) => setShowCode(e.currentTarget.open)}>

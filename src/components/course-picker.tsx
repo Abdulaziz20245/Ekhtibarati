@@ -191,7 +191,7 @@ export function CoursePicker(props: Props) {
               >
                 <CalendarPlus aria-hidden className="size-4" />
                 <span className="hidden sm:inline">{t("addToCalendar")}</span>
-                <span className="sm:hidden">.ics</span>
+                <span className="sm:hidden">{t("addToCalendarShort")}</span>
               </button>
               <button
                 type="button"

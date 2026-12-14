@@ -84,7 +84,7 @@ test("copies and downloads a script that embeds only the selected exams", async 
 test("exports selected exams to a calendar file", async ({ page }) => {
   await page.goto("/");
   await addCourse(page, "MATH 208", "MATH 208");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /ics/ }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "أضف اختباراتي إلى التقويم" }).click()]);
   expect(download.suggestedFilename()).toBe("myexams-261.ics");
   const ics = await readFile((await download.path())!, "utf8");
   expect(ics).toContain("BEGIN:VCALENDAR");

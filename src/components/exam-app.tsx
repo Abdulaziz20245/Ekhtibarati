@@ -228,6 +228,8 @@ export function ExamApp({ dataset, configuredSiteUrl, githubUrl, termLabelAr }: 
                   copyState={copyState}
                   onCopy={copy}
                   onDownload={onDownload}
+                  canCalendar={selected.length > 0}
+                  onCalendar={onCalendar}
                 />
               </Card>
             </div>
