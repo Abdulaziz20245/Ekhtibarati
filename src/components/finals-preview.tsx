@@ -70,10 +70,24 @@ function T({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || style?.whiteSpace === "normal") return;
-    el.style.fontSize = size + "px";
-    if (el.scrollWidth > el.clientWidth + 0.5) {
-      el.style.fontSize = Math.max(0.6, el.clientWidth / el.scrollWidth) * size + "px";
-    }
+    const fit = () => {
+      let px = size;
+      el.style.fontSize = px + "px";
+      // Text width doesn't scale exactly with font size, so shrink in a few steps.
+      for (let i = 0; i < 4 && px > size * 0.6 && el.scrollWidth > el.clientWidth; i++) {
+        px = Math.max(size * 0.6, px * (el.clientWidth / el.scrollWidth) * 0.98);
+        el.style.fontSize = px + "px";
+      }
+    };
+    fit();
+    // Web fonts can finish loading after the first layout and make the text wider.
+    let live = true;
+    document.fonts?.ready.then(() => {
+      if (live) fit();
+    });
+    return () => {
+      live = false;
+    };
   });
   return (
     <span
