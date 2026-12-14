@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Check, ExternalLink } from "lucide-react";
+import { Copy, Check, ExternalLink, GraduationCap } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { buildIcs } from "@/lib/exams/ics";
 import { coursesCount, MESSAGES } from "@/lib/i18n/messages";
@@ -308,7 +308,14 @@ function Hero({
   const { t, lang } = useI18n();
   return (
     <section id="top" className="pt-8 pb-7 sm:pt-12 sm:pb-10">
-      <p className="mb-3 text-sm font-semibold text-brand">{t("heroEyebrow", { term: termLabel })}</p>
+      <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+        {/* Says who it's for, without any university logo (it is not an official KFUPM site). */}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-paper">
+          <GraduationCap aria-hidden className="size-4" />
+          {t("forPetroleum")}
+        </span>
+        <span className="text-brand">{t("heroEyebrow", { term: termLabel })}</span>
+      </p>
       <h1 className="text-[2rem] leading-tight font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.1]">
         {t("tagline")}
       </h1>

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description,
   applicationName: "اختباراتي",
   alternates: { canonical: "/" },
-  keywords: ["KFUPM", "final exams", "exam schedule", "Scriptable", "iPhone widget", "جدول الاختبارات", "اختبارات نهائية", "جامعة الملك فهد"],
+  keywords: ["KFUPM", "final exams", "exam schedule", "Scriptable", "iPhone widget", "جدول الاختبارات", "اختبارات نهائية", "جامعة الملك فهد", "جامعة البترول", "اختبارات البترول"],
   openGraph: {
     type: "website",
     url: "/",
